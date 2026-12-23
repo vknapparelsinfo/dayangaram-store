@@ -1,0 +1,155 @@
+.dg-alert {
+  padding: 0.9rem 1rem;
+  border-radius: 8px;
+  border: 1px solid rgba(16, 16, 17, 0.2);
+  background: #fff4d6;
+  color: #101011;
+  margin: 0.75rem 0 1.25rem;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.dg-sandbox-panel {
+  margin-top: 2rem;
+  padding: 1.25rem;
+  border-radius: 10px;
+  border: 1px dashed rgba(16, 16, 17, 0.35);
+  background: rgba(255, 204, 37, 0.12);
+}
+
+.dg-sandbox-panel h3 {
+  margin-top: 0;
+}
+
+.field-err {
+  display: block;
+  margin-top: 0.3rem;
+  color: #b91c1c;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.head-left {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+header .brand {
+  display: block;
+  width: clamp(120px, 12vw, 175px);
+  transition: opacity 0.25s ease;
+}
+
+header .brand .word {
+  height: auto;
+}
+
+header:not(.solid) .brand {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.cta-bag {
+  gap: 0.55rem;
+}
+
+.cta-bag svg {
+  flex-shrink: 0;
+}
+
+.vjs-reload-logo {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  padding: 2rem;
+}
+
+.vjs-reload-logo img {
+  width: min(56vw, 290px);
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: contain;
+  border-radius: 50%;
+  background: #ffffff;
+  padding: 10px;
+  box-shadow:
+    0 22px 54px rgba(2, 132, 199, 0.42),
+    0 0 0 6px rgba(255, 255, 255, 0.34);
+  animation: vjsReloadPop 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes vjsReloadPop {
+  from {
+    opacity: 0;
+    transform: scale(0.84) translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.story {
+  position: relative;
+  z-index: 3;
+}
+
+.dg-img-reveal {
+  animation: dgImgReveal 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes dgImgReveal {
+  from {
+    opacity: 0.35;
+    transform: scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.dg-empty-bag {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.75rem;
+  padding: 2rem 0.5rem;
+  color: var(--ink);
+}
+
+.dg-empty-bag svg {
+  opacity: 0.65;
+}
+
+.dg-skeleton {
+  background: linear-gradient(90deg, rgba(16, 16, 17, 0.06) 25%, rgba(16, 16, 17, 0.12) 50%, rgba(16, 16, 17, 0.06) 75%);
+  background-size: 200% 100%;
+  animation: dgShimmer 1.3s ease-in-out infinite;
+  border-radius: 6px;
+}
+
+@keyframes dgShimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dg-img-reveal,
+  .dg-skeleton,
+  .vjs-reload-logo img {
+    animation: none;
+  }
+}

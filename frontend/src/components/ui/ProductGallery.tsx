@@ -1,0 +1,75 @@
+import React, { useRef, useState } from 'react';
+
+export const ProductGallery: React.FC<{
+  slug: string;
+  name: string;
+  images: string[];
+  isLimited: boolean;
+  thumbIdx: number;
+  onSelectThumb: (index: number) => void;
+  onEnlarge: (src: string) => void;
+}> = ({ slug, name, images, isLimited, thumbIdx, onSelectThumb, onEnlarge }) => {
+  const [zooming, setZooming] = useState(false);
+  const [zoomOrigin, setZoomOrigin] = useState('50% 50%');
+  const touchStartX = useRef<number | null>(null);
+
+  const activeSrc = images[thumbIdx] ?? images[0];
+
+  return (
+    <div className="shoot">
+      <button
+        type="button"
+        className={`big view${thumbIdx} ${zooming ? 'zooming' : ''}`}
+        aria-label={`Enlarge ${name} photo`}
+        onMouseEnter={() => setZooming(true)}
+        onMouseLeave={() => {
+          setZooming(false);
+          setZoomOrigin('50% 50%');
+        }}
+        onMouseMove={(e) => {
+          const rect = e.currentTarget.getBoundingClientRect();
+          const x = ((e.clientX - rect.left) / rect.width) * 100;
+          const y = ((e.clientY - rect.top) / rect.height) * 100;
+          setZoomOrigin(`${x.toFixed(1)}% ${y.toFixed(1)}%`);
+        }}
+        onTouchStart={(e) => {
+          touchStartX.current = e.touches[0]?.clientX ?? null;
+        }}
+        onTouchEnd={(e) => {
+          if (touchStartX.current === null) return;
+          const dx = (e.changedTouches[0]?.clientX ?? 0) - touchStartX.current;
+          touchStartX.current = null;
+          if (Math.abs(dx) > 40) {
+            onSelectThumb(
+              dx < 0 ? (thumbIdx + 1) % images.length : (thumbIdx - 1 + images.length) % images.length
+            );
+          }
+        }}
+        onClick={() => onEnlarge(activeSrc)}
+      >
+        <img
+          key={`${slug}-${thumbIdx}`}
+          className="dg-img-reveal"
+          src={activeSrc}
+          alt={name}
+          style={zooming && !(isLimited && thumbIdx === 1) ? { transformOrigin: zoomOrigin } : undefined}
+        />
+      </button>
+
+      <div className="thumbs">
+        {images.map((src, i) => (
+          <button
+            key={`${src}-${i}`}
+            type="button"
+            className={`thumb ${thumbIdx === i ? 'chosen' : ''}`}
+            aria-pressed={thumbIdx === i}
+            aria-label={i === 0 ? 'Front view' : i === 1 ? 'Detail view' : 'Print detail'}
+            onClick={() => onSelectThumb(i)}
+          >
+            <img src={src} alt="" />
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+};

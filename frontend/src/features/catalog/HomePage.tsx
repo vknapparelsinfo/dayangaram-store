@@ -1,0 +1,147 @@
+import React from 'react';
+import { AlertBanner } from '../../components/ui/StatusBanner';
+import { ProductCard } from '../../components/ui/ProductCard';
+import { ASSET_PATHS, DEFAULT_PRODUCTS, FAQ_ITEMS, PARTNERS, formatIstDateTime, formatMoney } from '../../config';
+import { PHASE_NOTICE } from '../../config/navigation';
+import { usePublicSettings, usePublicStock } from '../../hooks/useStoreQueries';
+import { StoryStage } from '../cinematic/StoryStage';
+
+export const CollectionSection: React.FC = () => {
+  const { data: settings } = usePublicSettings();
+  const { data: stock, isError: stockError, refetch: refetchStock } = usePublicStock();
+
+  const products = settings?.products ?? DEFAULT_PRODUCTS;
+  const phase = stock?.phase ?? 'OPEN';
+
+  const phaseLabel =
+    phase === 'COMING_SOON'
+      ? `Opens ${settings?.openAt ? formatIstDateTime(settings.openAt) : 'soon'}`
+      : phase === 'CLOSED'
+      ? 'Bookings closed'
+      : phase === 'ALL_SOLD_OUT'
+      ? 'Sold out'
+      : stockError
+      ? 'Stock unavailable'
+      : 'Pre-booking open';
+
+  return (
+    <section id="shop" className="pad paper">
+      <div className="line">
+        <h2>The drop</h2>
+        <span className="meta">
+          {phaseLabel}
+          {stock?.asOf && !stockError && ` · Updated ${formatIstDateTime(stock.asOf)}`}
+        </span>
+      </div>
+
+      {stockError && (
+        <AlertBanner
+          action={
+            <button type="button" className="under" onClick={() => refetchStock()}>
+              Retry
+            </button>
+          }
+        >
+          Unable to refresh live stock. Availability will be verified at checkout.
+        </AlertBanner>
+      )}
+
+      {phase === 'COMING_SOON' && <AlertBanner>{PHASE_NOTICE.COMING_SOON}</AlertBanner>}
+
+      {(phase === 'CLOSED' || phase === 'ALL_SOLD_OUT') && (
+        <AlertBanner>{PHASE_NOTICE[phase]}</AlertBanner>
+      )}
+
+      <div className="grid">
+        {(['fan-tee', 'limited-edition'] as const).map((slug) => {
+          const item = products[slug];
+          const prodStock = stock?.products[slug];
+          return (
+            <ProductCard
+              key={slug}
+              slug={slug}
+              item={item}
+              phase={phase}
+              available={prodStock?.available}
+              soldOut={prodStock?.soldOut}
+            />
+          );
+        })}
+      </div>
+      <div className="fine">
+        All prices include 5% GST · Free delivery across India · Prepaid only
+      </div>
+    </section>
+  );
+};
+
+export const HomePage: React.FC = () => {
+  const { data: settings } = usePublicSettings();
+  const products = settings?.products ?? DEFAULT_PRODUCTS;
+
+  const marqueeTags = [
+    'DAYANGARAM',
+    'VJ SIDDHU',
+    'ADAVADI GANG',
+    `FAN TEE ${formatMoney(products['fan-tee'].pricePaise)}`,
+    `LIMITED EDITION ${formatMoney(products['limited-edition'].pricePaise)}`,
+    `${products['limited-edition'].cap.toLocaleString('en-IN')} NUMBERED PIECES`,
+    'VELS FILM INTERNATIONAL',
+  ];
+
+  return (
+    <>
+      <StoryStage />
+      <div className="marqueeBand" aria-hidden="true">
+        <div className="marqueeTrack">
+          {[...marqueeTags, ...marqueeTags].map((tag, i) => (
+            <span className="marqueeItem" key={`${tag}-${i}`}>
+              {tag}
+              <i />
+            </span>
+          ))}
+        </div>
+      </div>
+
+      <CollectionSection />
+
+      <section className="pad faq">
+        <h2>Pre-booking</h2>
+        <div>
+          {FAQ_ITEMS.map(([q, a]) => (
+            <details key={q}>
+              <summary>{q}</summary>
+              <p>{a}</p>
+            </details>
+          ))}
+        </div>
+      </section>
+
+      <section className="partners">
+        <div className="meta">Brought to you by</div>
+        <div>
+          {PARTNERS.map((p) => (
+            <img key={p.key} src={ASSET_PATHS[p.key]} alt={p.name} loading="lazy" />
+          ))}
+        </div>
+      </section>
+    </>
+  );
+};
+
+export const DropPage: React.FC = () => (
+  <>
+    <CollectionSection />
+    <section className="pad faq">
+      <h2>Pre-booking</h2>
+      <div>
+        {FAQ_ITEMS.map(([q, a]) => (
+          <details key={q}>
+            <summary>{q}</summary>
+            <p>{a}</p>
+          </details>
+        ))}
+      </div>
+    </section>
+  </>
+);

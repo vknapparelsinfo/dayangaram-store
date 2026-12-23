@@ -1,0 +1,262 @@
+import React, { useEffect, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { api } from '../../api';
+import { formatIstDateTime, formatMoney } from '../../config';
+import type { OrderDetailResponse } from '../../types/domain';
+import { useCartStore } from '../cart/cartStore';
+
+const STEPS: Array<{ key: OrderDetailResponse['fulfillmentState']; label: string }> = [
+  { key: 'paid', label: 'Paid' },
+  { key: 'printing', label: 'Printing' },
+  { key: 'shipped', label: 'Shipped' },
+  { key: 'delivered', label: 'Delivered' },
+];
+
+const OrderSummaryCard: React.FC<{ order: OrderDetailResponse }> = ({ order }) => {
+  const stepIndex = STEPS.findIndex((s) => s.key === order.fulfillmentState);
+
+  return (
+    <>
+      <h3>{order.orderId}</h3>
+      <p>
+        Placed {formatIstDateTime(order.createdAt)} · Payment: <strong>{order.paymentState}</strong>
+      </p>
+
+      <div className="status" aria-label="Order progress">
+        {STEPS.map((s, idx) => (
+          <span
+            key={s.key}
+            style={{
+              fontWeight: idx <= stepIndex ? 700 : 400,
+              opacity: idx <= stepIndex ? 1 : 0.45,
+            }}
+          >
+            {s.label}
+          </span>
+        ))}
+      </div>
+
+      {order.serial && (
+        <p>
+          Limited Edition No. <strong>{order.serial}</strong>
+          {order.certificateCode && (
+            <>
+              {' '}
+              ·{' '}
+              <Link to={`/verify/${encodeURIComponent(order.certificateCode)}`} className="under">
+                View certificate
+              </Link>
+            </>
+          )}
+        </p>
+      )}
+
+      {order.trackingUrl && (
+        <p>
+          Courier: <strong>{order.courierName ?? 'Assigned'}</strong> · AWB{' '}
+          <strong>{order.awbNumber}</strong> ·{' '}
+          <a href={order.trackingUrl} target="_blank" rel="noopener noreferrer" className="under">
+            Track shipment ↗
+          </a>
+        </p>
+      )}
+
+      <p className="note">
+        GST Invoice (Tresora):{' '}
+        <strong>
+          {order.invoiceStatus === 'issued'
+            ? 'Issued'
+            : order.invoiceStatus === 'queued'
+            ? 'Queued after dispatch'
+            : 'Issued after dispatch'}
+        </strong>
+      </p>
+
+      {order.refundNote && (
+        <div className="dg-alert" role="status">
+          {order.refundNote}
+        </div>
+      )}
+
+      <div style={{ marginTop: '1rem' }}>
+        {order.lines.map((l) => (
+          <div className="item" key={`${l.productId}-${l.size}`}>
+            <div>
+              <strong>{l.name}</strong>
+              <small>
+                {l.color} · {l.size} · Qty {l.quantity}
+              </small>
+            </div>
+            <div>
+              <b>{formatMoney(l.lineTotal)}</b>
+            </div>
+          </div>
+        ))}
+        <div className="line">
+          <span>Delivery</span> Free
+        </div>
+        <div className="line">
+          <span>Included GST</span>
+          {formatMoney(order.gstIncluded)}
+        </div>
+        <div className="line price">
+          Total <b>{formatMoney(order.total)}</b>
+        </div>
+      </div>
+    </>
+  );
+};
+
+export const ConfirmationPage: React.FC = () => {
+  const { orderId = '' } = useParams();
+  const accessProof = useCartStore((s) => s.orderAccessProofs[orderId] ?? '');
+  const [order, setOrder] = useState<OrderDetailResponse | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    api
+      .getOrderDetail(orderId, accessProof)
+      .then((res) => {
+        if (res.paymentState !== 'paid') {
+          setError('Payment is not confirmed yet. Check status on your order page.');
+        } else {
+          setOrder(res);
+        }
+      })
+      .catch(() => setError('Order not found or access denied.'));
+  }, [orderId, accessProof]);
+
+  return (
+    <section className="page paper">
+      <div className="content">
+        <h1>Order confirmed</h1>
+        {error ? (
+          <>
+            <p>{error}</p>
+            <Link to="/track" className="cta dark">
+              Track order
+            </Link>
+          </>
+        ) : order ? (
+          <>
+            <OrderSummaryCard order={order} />
+            <div className="buyActions" style={{ marginTop: '1.5rem' }}>
+              <Link to={`/orders/${encodeURIComponent(order.orderId)}`} className="cta dark">
+                View order page
+              </Link>
+              <Link to="/drop" className="cta outline">
+                Back to store
+              </Link>
+            </div>
+          </>
+        ) : (
+          <p>Loading confirmed order…</p>
+        )}
+      </div>
+    </section>
+  );
+};
+
+export const TrackOrderPage: React.FC = () => {
+  const navigate = useNavigate();
+  const setOrderAccessProof = useCartStore((s) => s.setOrderAccessProof);
+
+  const [orderId, setOrderId] = useState('');
+  const [mobile, setMobile] = useState('');
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    setLoading(true);
+    try {
+      const res = await api.lookupOrder(orderId, mobile);
+      setOrderAccessProof(res.orderId, res.orderAccessProof);
+      navigate(`/orders/${encodeURIComponent(res.orderId)}`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to find matching order.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <section className="page paper">
+      <div className="content">
+        <h1>Track order</h1>
+        <p>Enter your Order ID and the 10-digit mobile number used at checkout.</p>
+        <form id="tracking" onSubmit={handleSubmit}>
+          <label>
+            Order ID
+            <input
+              name="id"
+              required
+              placeholder="DG-7F3A91C2"
+              value={orderId}
+              onChange={(e) => setOrderId(e.target.value)}
+            />
+          </label>
+          <label>
+            Mobile number
+            <input
+              name="mobile"
+              type="tel"
+              inputMode="numeric"
+              pattern="[6-9][0-9]{9}"
+              required
+              placeholder="10 digits"
+              value={mobile}
+              onChange={(e) => setMobile(e.target.value)}
+            />
+          </label>
+          {error && (
+            <p role="alert" id="error">
+              {error}
+            </p>
+          )}
+          <button type="submit" className="cta dark wide" disabled={loading}>
+            {loading ? 'Searching…' : 'Find order'}
+          </button>
+        </form>
+        <p className="note" style={{ marginTop: '1rem' }}>
+          Demo lookup: <code>DG-7F3A91C2</code> with mobile <code>9876543210</code>
+        </p>
+      </div>
+    </section>
+  );
+};
+
+export const OrderDetailPage: React.FC = () => {
+  const { orderId = '' } = useParams();
+  const accessProof = useCartStore((s) => s.orderAccessProofs[orderId] ?? '');
+  const [order, setOrder] = useState<OrderDetailResponse | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    api
+      .getOrderDetail(orderId, accessProof)
+      .then(setOrder)
+      .catch(() => setError('Unable to load order. Verify using Order ID + mobile number.'));
+  }, [orderId, accessProof]);
+
+  return (
+    <section className="page paper">
+      <div className="content">
+        <h1>Order status</h1>
+        {error ? (
+          <>
+            <p>{error}</p>
+            <Link to="/track" className="cta dark">
+              Track order
+            </Link>
+          </>
+        ) : order ? (
+          <OrderSummaryCard order={order} />
+        ) : (
+          <p>Loading order…</p>
+        )}
+      </div>
+    </section>
+  );
+};
