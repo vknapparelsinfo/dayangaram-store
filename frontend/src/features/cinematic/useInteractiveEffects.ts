@@ -199,6 +199,25 @@ export function initJourney3DAndVanta(
     return { burst: () => {}, syncDots: () => {}, dispose: () => {} };
   }
 
+  // Preflight WebGL support so headless/software browsers without WebGL skip CDN Three.js/Vanta cleanly
+  const canUseWebGL = (() => {
+    try {
+      const probe = document.createElement('canvas');
+      const gl = (probe.getContext('webgl2') ||
+        probe.getContext('webgl') ||
+        probe.getContext('experimental-webgl')) as WebGLRenderingContext | null;
+      if (!gl) return false;
+      gl.getExtension('WEBGL_lose_context')?.loseContext();
+      return true;
+    } catch {
+      return false;
+    }
+  })();
+
+  if (!canUseWebGL) {
+    return { burst: () => {}, syncDots: () => {}, dispose: () => {} };
+  }
+
   let disposed = false;
   let burstVal = 0;
   let raf = 0;
@@ -242,12 +261,17 @@ export function initJourney3DAndVanta(
     .then(() => {
       if (disposed || !window.THREE) return;
       const THREE = window.THREE;
-      const renderer = new THREE.WebGLRenderer({
-        canvas,
-        alpha: true,
-        antialias: false,
-        powerPreference: 'high-performance',
-      });
+      let renderer: ReturnType<typeof THREE.WebGLRenderer>;
+      try {
+        renderer = new THREE.WebGLRenderer({
+          canvas,
+          alpha: true,
+          antialias: false,
+          powerPreference: 'high-performance',
+        });
+      } catch {
+        return;
+      }
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
       const scene = new THREE.Scene();
       const camera = new THREE.PerspectiveCamera(58, 1, 1, 1000);
