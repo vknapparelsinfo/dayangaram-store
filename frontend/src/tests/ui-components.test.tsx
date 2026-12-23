@@ -8,6 +8,7 @@ import { getStockBadgeText } from '../components/ui/StockBadge';
 import { ProductCard } from '../components/ui/ProductCard';
 import { ProductGallery } from '../components/ui/ProductGallery';
 import { DataTable } from '../components/ui/DataTable';
+import { PeekingFooter } from '../components/PeekingFooter';
 import { TitleArt, StarIcon } from '../components/TitleArt';
 import { BagDrawer } from '../features/cart/BagDrawer';
 import { useCartStore } from '../features/cart/cartStore';
@@ -172,5 +173,27 @@ describe('UI Design System & Accessibility', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Remove' }));
     expect(screen.getByText('Your bag is empty.')).toBeInTheDocument();
+  });
+
+  it('renders interactive PeekingFooter with VJ quips, shaka wave, back-to-top, and passes axe', async () => {
+    const { container } = renderWithProviders(<PeekingFooter />);
+    expect(screen.getByRole('navigation', { name: 'Footer navigation' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Staff Portal' })).toHaveAttribute('href', '/staff/login');
+
+    const vjBtn = screen.getByRole('button', { name: /VJ Siddhu peeking/i });
+    fireEvent.click(vjBtn);
+    expect(screen.getByRole('status')).toHaveTextContent(/Seen the Limited Edition/i);
+
+    fireEvent.click(vjBtn);
+    expect(screen.getByRole('status')).toHaveTextContent(/1,000 numbered pieces/i);
+
+    const shakaBtn = screen.getByRole('button', { name: /shaka wave/i });
+    fireEvent.click(shakaBtn);
+    expect(useCartStore.getState().flashMessage).toMatch(/Adavadi mode/i);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Scroll back to top' }));
+    expect(window.scrollTo).toHaveBeenCalled();
+
+    await expectNoCriticalA11yViolations(container);
   });
 });

@@ -44,3 +44,12 @@ export const STORY_MOTION = {
   spinDurationSec: 0.88,
   ratioEpsilon: 0.0005,
 } as const;
+
+export const PEEK_FOOTER_MOTION = {
+  revealThreshold: 0.12,
+  maxParallaxX: 11,
+  maxTiltDeg: 2.6,
+  sunParallaxX: -14,
+  waveDurationMs: 720,
+  bubbleAutoHideMs: 4200,
+} as const;

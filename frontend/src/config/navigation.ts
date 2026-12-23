@@ -68,3 +68,26 @@ export const PHASE_NOTICE = {
   ALL_SOLD_OUT:
     'Both tees are currently sold out. Order tracking and certificate verification remain available.',
 } as const;
+
+export const PEEK_FOOTER_QUIPS: ReadonlyArray<{
+  text: string;
+  ctaLabel?: string;
+  to?: string;
+}> = [
+  { text: 'Seen the Limited Edition?', ctaLabel: 'Check it', to: ROUTES.product('limited-edition') },
+  { text: 'Only 1,000 numbered pieces!' },
+  { text: 'Adavadi gang forever.' },
+  { text: 'Don’t leave without the tee!', ctaLabel: 'Shop drop', to: ROUTES.drop },
+  { text: 'Tap the watch for luck.' },
+];
+
+export const PEEK_FOOTER_COPY = {
+  shakaFlash: 'Adavadi mode: ON · Grab your tee before the drop closes!',
+  copyright: '© Dayangaram · Official Film Merchandise',
+  seller: 'Sold by Tresora · Operated by VKN Apparels',
+  creditPrefix: 'Website by VKN Nextgen · ',
+  staffLabel: 'Staff Portal',
+  backToTopLabel: 'Top',
+  vjAriaLabel: 'VJ Siddhu peeking from behind the Dayangaram footer — click for a message',
+  shakaAriaLabel: 'Flash the Adavadi shaka wave',
+} as const;

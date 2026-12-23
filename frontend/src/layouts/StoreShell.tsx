@@ -3,7 +3,8 @@ import { Link, Outlet, useLocation } from 'react-router-dom';
 import { ShoppingBag, X } from 'lucide-react';
 import { TitleArt } from '../components/TitleArt';
 import { ModalDialog } from '../components/ModalDialog';
-import { FOOTER_NAV, RETURN_BAR_LINKS } from '../config/navigation';
+import { PeekingFooter } from '../components/PeekingFooter';
+import { RETURN_BAR_LINKS } from '../config/navigation';
 import { BagDrawer } from '../features/cart/BagDrawer';
 import { useCartStore } from '../features/cart/cartStore';
 import { IntroCanvas } from '../features/cinematic/IntroCanvas';
@@ -75,28 +76,7 @@ export const StoreShell: React.FC = () => {
         <Outlet />
       </main>
 
-      <footer>
-        <nav aria-label="Footer navigation">
-          {FOOTER_NAV.map((item) => (
-            <Link key={item.to} to={item.to}>
-              {item.label}
-            </Link>
-          ))}
-        </nav>
-        <Link to="/" aria-label="Dayangaram home">
-          <TitleArt />
-        </Link>
-        <div className="foot">
-          <span>© Dayangaram · Official Film Merchandise</span>
-          <span>Sold by Tresora · Operated by VKN Apparels</span>
-          <span>
-            Website by VKN Nextgen ·{' '}
-            <Link to="/staff/login" style={{ textDecoration: 'underline' }}>
-              Staff Portal
-            </Link>
-          </span>
-        </div>
-      </footer>
+      <PeekingFooter />
 
       <BagDrawer />
       <ModalDialog />
