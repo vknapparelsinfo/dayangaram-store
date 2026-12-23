@@ -71,7 +71,7 @@ describe('Customer pages & Staff dashboards integration', () => {
 
   it('renders all 5 Staff dashboards and supports Operations order search', async () => {
     renderWithProviders(<AdminDashboard />);
-    expect(screen.getByRole('heading', { name: /Super Admin Dashboard/i })).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole('button',{name:'Controls'}));
     await waitFor(() => expect(screen.getByText(/Activity Audit Log/i)).toBeInTheDocument());
 
     renderWithProviders(<OperationsDashboard />);
@@ -84,7 +84,7 @@ describe('Customer pages & Staff dashboards integration', () => {
     expect(screen.getByRole('heading', { name: /Finance Dashboard/i })).toBeInTheDocument();
 
     renderWithProviders(<FilmPartnerDashboard />);
-    expect(screen.getByRole('heading', { name: /Film Partner Dashboard/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /VJ Team/i })).toBeInTheDocument();
 
     renderWithProviders(<FactoryDashboard />);
     expect(screen.getByRole('heading', { name: /Factory Dashboard/i })).toBeInTheDocument();

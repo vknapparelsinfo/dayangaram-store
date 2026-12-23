@@ -238,6 +238,7 @@ export interface StaffOverview {
 }
 
 export interface StaffOrderRow {
+  lines?: CartLine[];
   orderId: string;
   createdAt: string;
   paymentState: PaymentState;

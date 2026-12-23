@@ -1,66 +1,68 @@
-import React from 'react';
-import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { LayoutDashboard, LogOut, Users } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
-import { api } from '../api';
-import { STAFF_ADMIN_NAV } from '../config/navigation';
+import { api, isMock } from '../api';
+import { ASSET_PATHS } from '../config';
+import { STAFF_ADMIN_NAV, ROUTES } from '../config/navigation';
 import { ROLE_DEFAULT_ROUTE, useStaffAuthStore } from '../features/auth/authStore';
 import '../styles/staff.css';
+import '../styles/staff-portal.css';
 
-export const StaffShell: React.FC = () => {
-  const profile = useStaffAuthStore((s) => s.profile);
-  const clearSession = useStaffAuthStore((s) => s.clearSession);
+export function StaffShell() {
+  const { profile, clearSession } = useStaffAuthStore();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
-  const location = useLocation();
-
-  const handleLogout = async () => {
-    await api.staffLogout();
-    queryClient.removeQueries({ queryKey: ['staff'] });
-    clearSession();
-    navigate('/staff/login', { replace: true });
-  };
-
-  const navItems = profile
-    ? [
-        { to: ROLE_DEFAULT_ROUTE[profile.role], label: `${profile.role.toUpperCase()} Dashboard` },
-        ...(profile.role === 'admin' ? STAFF_ADMIN_NAV : []),
-      ]
-    : [];
-
+  const isAdmin = profile?.role === 'admin';
+  async function logout() {
+    try {
+      await api.staffLogout();
+    } finally {
+      queryClient.removeQueries({ queryKey: ['staff'] });
+      clearSession();
+      navigate(ROUTES.staffLogin, { replace: true });
+    }
+  }
   return (
     <div className="staff-shell">
-      <aside className="staff-sidebar" aria-label="Staff navigation">
-        <div className="staff-brand">
-          <strong>DAYANGARAM</strong>
-          <span>Staff Operations</span>
+      <div className="portal-top" role="banner">
+        <div className="row">
+          <Link className="flex portal-brand" to="/" aria-label="Dayangaram storefront">
+            <img src={ASSET_PATHS.d} alt="" />
+            DAYANGARAM <small>STAFF</small>
+          </Link>
+          {isAdmin && (
+            <nav aria-label="Staff navigation">
+              <NavLink to={ROLE_DEFAULT_ROUTE.admin}>
+                <LayoutDashboard size={17} /> Store operations
+              </NavLink>
+              <NavLink to={ROUTES.staffFilm}>
+                <Users size={17} /> VJ Team
+              </NavLink>
+            </nav>
+          )}
+          <div className="flex right">
+            {isMock() && <span className="demo">Demo data</span>}
+            {profile && (
+              <button type="button" className="logout" title={profile.email} onClick={logout}>
+                <LogOut size={16} /> Sign out
+              </button>
+            )}
+          </div>
         </div>
-        {profile && (
-          <div className="staff-role-pill">
-            <span>{profile.role.toUpperCase()}</span>
-            <small>{profile.email}</small>
+      </div>
+      <main className="portal-main" tabIndex={-1}>
+        <Outlet />
+        {isAdmin && (
+          <div className="tools-nav" role="navigation" aria-label="Other staff tools">
+            <b>Staff tools</b>
+            {STAFF_ADMIN_NAV.filter((item) => item.to !== ROUTES.staffFilm).map((item) => (
+              <NavLink key={item.to} to={item.to}>
+                {item.to === ROUTES.staffOperations ? 'Dispatch' : item.label}
+              </NavLink>
+            ))}
           </div>
         )}
-        <nav>
-          {navItems.map((item) => (
-            <Link
-              key={item.to}
-              to={item.to}
-              className={location.pathname === item.to ? 'active' : ''}
-            >
-              {item.label}
-            </Link>
-          ))}
-          <Link to="/">Storefront ↗</Link>
-        </nav>
-        {profile && (
-          <button type="button" className="staff-logout" onClick={handleLogout}>
-            Sign out
-          </button>
-        )}
-      </aside>
-      <main className="staff-main" tabIndex={-1}>
-        <Outlet />
       </main>
     </div>
   );
-};
+}

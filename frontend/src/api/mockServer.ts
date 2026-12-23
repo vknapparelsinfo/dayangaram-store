@@ -529,18 +529,25 @@ class MockStoreBackend {
   }
 
   // Staff Auth & Dashboards
+  private staffRole(email: string): StaffRole {
+    const prefix = email.trim().toLowerCase().split('@')[0];
+    switch (prefix) {
+      case 'admin': return 'admin';
+      case 'ops':
+      case 'operations': return 'operations';
+      case 'finance': return 'finance';
+      case 'factory': return 'factory';
+      case 'team':
+      case 'vj':
+      case 'film': return 'film';
+      default:
+        throw new ApiRequestError({code:'NOT_INVITED',message:'Use one of the listed demo accounts.',status:403});
+    }
+  }
+
   async staffRequestOtp(email: string): Promise<{ sent: boolean; roleHint: StaffRole }> {
     await delay(180);
-    const lower = email.toLowerCase();
-    const role: StaffRole = lower.includes('ops')
-      ? 'operations'
-      : lower.includes('finance')
-      ? 'finance'
-      : lower.includes('film')
-      ? 'film'
-      : lower.includes('factory')
-      ? 'factory'
-      : 'admin';
+    const role = this.staffRole(email);
     return { sent: true, roleHint: role };
   }
 
@@ -549,16 +556,7 @@ class MockStoreBackend {
     if (otp.trim().length < 6) {
       throw new ApiRequestError({ code: 'INVALID_OTP', message: 'Invalid verification code.', status: 400 });
     }
-    const lower = email.toLowerCase();
-    const role: StaffRole = lower.includes('ops')
-      ? 'operations'
-      : lower.includes('finance')
-      ? 'finance'
-      : lower.includes('film')
-      ? 'film'
-      : lower.includes('factory')
-      ? 'factory'
-      : 'admin';
+    const role = this.staffRole(email);
     const mfaRequired = role === 'admin' || role === 'finance';
     this.staffSession = {
       userId: 'USR-' + role.toUpperCase(),
@@ -598,8 +596,11 @@ class MockStoreBackend {
 
   async getStaffOverview(role: StaffRole): Promise<StaffOverview> {
     await delay(120);
+    const { mockBreakdowns, withHistory } = await import('./mockStaffHistory');
+    const reportRows = withHistory(this.staffRows('film'));
+    const breakdown = mockBreakdowns(reportRows);
     const allOrders = Array.from(this.orders.values());
-    const paid = allOrders.filter((o) => o.paymentState === 'paid').length + 1390;
+    const paid = reportRows.filter((o) => o.paymentState === 'paid').length;
     const dispatched = allOrders.filter((o) => o.fulfillmentState === 'shipped' || o.fulfillmentState === 'delivered').length + 820;
     const invoiced = allOrders.filter((o) => o.invoiceStatus === 'issued').length + 810;
     const packed = allOrders.filter((o) => o.packed).length + 960;
@@ -613,8 +614,8 @@ class MockStoreBackend {
       role,
       siteHealth: 'healthy',
       liveTraffic: 412,
-      paymentSuccessRate: 98.4,
-      totalOrders: paid + 18,
+      paymentSuccessRate: Math.round(1000 * paid / reportRows.length) / 10,
+      totalOrders: reportRows.length,
       paidOrders: paid,
       dispatchedOrders: dispatched,
       invoicedOrders: invoiced,
@@ -625,42 +626,32 @@ class MockStoreBackend {
       limitedCap: 1000,
       grossRevenuePaise: grossPaise,
       royaltyPaise: showRoyalty ? royaltyPaise : undefined,
-      tdsPaise: role === 'admin' || role === 'finance' ? Math.round(royaltyPaise * 0.1) : undefined,
+      tdsPaise: showRoyalty ? Math.round(royaltyPaise * 0.1) : undefined,
       dailyTargetPieces: 1500,
       printedTodayPieces: 1120,
       packedTodayPieces: 960,
-      sizeBreakdown: [
-        { size: 'S', fanQty: 180, limitedQty: 26 },
-        { size: 'M', fanQty: 410, limitedQty: 62 },
-        { size: 'L', fanQty: 390, limitedQty: 58 },
-        { size: 'XL', fanQty: 190, limitedQty: 28 },
-        { size: 'XXL', fanQty: 78, limitedQty: 10 },
-      ],
-      dailyTrend: [
-        { date: 'Day 1', pieces: 320, orders: 260 },
-        { date: 'Day 2', pieces: 490, orders: 395 },
-        { date: 'Day 3', pieces: 622, orders: 510 },
-      ],
-      cityBreakdown:
-        role === 'film' || role === 'admin'
-          ? [
-              { city: 'Chennai', pieces: 640 },
-              { city: 'Coimbatore', pieces: 215 },
-              { city: 'Madurai', pieces: 162 },
-              { city: 'Bengaluru', pieces: 145 },
-            ]
-          : undefined,
+      ...breakdown,
+      cityBreakdown: role === 'film' || role === 'admin' ? breakdown.cityBreakdown : undefined,
     };
   }
 
   async getStaffOrders(role: StaffRole): Promise<StaffOrderRow[]> {
     await delay(120);
+    if (role === 'admin' || role === 'film') {
+      const { withHistory } = await import('./mockStaffHistory');
+      return withHistory(this.staffRows(role));
+    }
+    return this.staffRows(role);
+  }
+
+  private staffRows(role: StaffRole): StaffOrderRow[] {
     const includePii = role === 'admin' || role === 'operations' || role === 'finance';
     return Array.from(this.orders.values()).map((o) => ({
       orderId: o.orderId,
       createdAt: o.createdAt,
       paymentState: o.paymentState,
       fulfillmentState: o.fulfillmentState,
+      lines: o.lines,
       itemsSummary: o.lines.map((l) => `${l.productId === 'limited-edition' ? 'Limited' : 'Fan'} ${l.size}×${l.quantity}`).join(', '),
       totalPaise: o.totalPaise,
       serial: o.serial,

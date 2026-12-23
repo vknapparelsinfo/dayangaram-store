@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
-import { api } from '../../api';
+import '../../styles/staff.css';
+import { ASSET_PATHS } from '../../config';
+import { api, isMock } from '../../api';
 import type { StaffRole } from '../../types/domain';
 import { ROLE_DEFAULT_ROUTE, useStaffAuthStore } from './authStore';
 
@@ -50,10 +52,9 @@ export const StaffLoginPage: React.FC = () => {
   return (
     <div className="staff-auth-wrap">
       <div className="staff-auth-card">
+        <img className="staff-mark" src={ASSET_PATHS.d} alt="Dayangaram" />
         <h1>Staff Portal</h1>
-        <p className="staff-muted">
-          Invited staff accounts only (Supabase Email OTP + MFA for Admin &amp; Finance).
-        </p>
+        <p className="staff-muted">Use your invited email to open your team’s dashboard.</p>
 
         {!otpSent ? (
           <form onSubmit={requestOtp}>
@@ -67,7 +68,11 @@ export const StaffLoginPage: React.FC = () => {
                 onChange={(e) => setEmail(e.target.value)}
               />
             </label>
-            {error && <p className="staff-err" role="alert">{error}</p>}
+            {error && (
+              <p className="staff-err" role="alert">
+                {error}
+              </p>
+            )}
             <button type="submit" className="staff-btn-primary" disabled={loading}>
               {loading ? 'Sending code…' : 'Send one-time code'}
             </button>
@@ -86,24 +91,27 @@ export const StaffLoginPage: React.FC = () => {
                 onChange={(e) => setOtp(e.target.value)}
               />
             </label>
-            {error && <p className="staff-err" role="alert">{error}</p>}
+            {error && (
+              <p className="staff-err" role="alert">
+                {error}
+              </p>
+            )}
             <button type="submit" className="staff-btn-primary" disabled={loading}>
               {loading ? 'Verifying…' : 'Verify & sign in'}
             </button>
-            <button
-              type="button"
-              className="staff-btn-ghost"
-              onClick={() => setOtpSent(false)}
-            >
+            <button type="button" className="staff-btn-ghost" onClick={() => setOtpSent(false)}>
               Change email
             </button>
           </form>
         )}
 
-        <div className="staff-hint">
-          Demo roles by email prefix: <code>admin@</code>, <code>ops@</code>,{' '}
-          <code>finance@</code>, <code>film@</code>, <code>factory@</code> (any 6-digit code).
-        </div>
+        {isMock() && (
+          <div className="staff-hint">
+            Demo · VJ Team uses <code>team@dayangaram.in</code>. Store operations uses{' '}
+            <code>admin@dayangaram.in</code>. Other prefixes: <code>film@</code>, <code>ops@</code>,{' '}
+            <code>finance@</code>, <code>factory@</code> (any 6-digit code).
+          </div>
+        )}
       </div>
     </div>
   );
@@ -160,7 +168,11 @@ export const StaffMfaPage: React.FC = () => {
               onChange={(e) => setCode(e.target.value)}
             />
           </label>
-          {error && <p className="staff-err" role="alert">{error}</p>}
+          {error && (
+            <p className="staff-err" role="alert">
+              {error}
+            </p>
+          )}
           <button type="submit" className="staff-btn-primary" disabled={loading}>
             {loading ? 'Verifying…' : 'Verify MFA'}
           </button>

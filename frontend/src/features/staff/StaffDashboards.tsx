@@ -1,14 +1,23 @@
 import React, { useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { ReportDashboard } from './ReportDashboard';
 import { api } from '../../api';
 import { DataTable } from '../../components/ui/DataTable';
 import { AlertBanner, Skeleton } from '../../components/ui/StatusBanner';
 import { formatIstDateTime, formatMoney } from '../../config';
-import { usePageVisibility } from '../../hooks/useStoreQueries';
+import { usePageVisibility, usePublicSettings, usePublicStock } from '../../hooks/useStoreQueries';
 import type { AuditLogEntry, ExportJob, StaffOrderRow, StaffRole, StorePhase } from '../../types/domain';
-import { ScanToPackPanel } from '../certificates/ScanToPackPanel';
+const Scanner = React.lazy(() =>
+  import('../certificates/ScanToPackPanel').then((m) => ({ default: m.ScanToPackPanel })),
+);
+function ScanToPackPanel({ onPacked }: { onPacked: () => void }) {
+  return (
+    <React.Suspense fallback={<p>Loading packing tools…</p>}>
+      <Scanner onPacked={onPacked} />
+    </React.Suspense>
+  );
+}
 
 function useStaffData(role: StaffRole) {
   const visible = usePageVisibility();
@@ -60,7 +69,11 @@ const StaffStateBanner: React.FC<{
 };
 
 const AUDIT_COLUMNS: ColumnDef<AuditLogEntry, unknown>[] = [
-  { accessorKey: 'at', header: 'Time (IST)', cell: ({ getValue }) => formatIstDateTime(String(getValue())) },
+  {
+    accessorKey: 'at',
+    header: 'Time (IST)',
+    cell: ({ getValue }) => formatIstDateTime(String(getValue())),
+  },
   { accessorKey: 'actor', header: 'Actor' },
   { accessorKey: 'action', header: 'Action' },
   { accessorKey: 'target', header: 'Target' },
@@ -85,12 +98,6 @@ const OPS_ORDER_COLUMNS: ColumnDef<StaffOrderRow, unknown>[] = [
   { accessorKey: 'awbNumber', header: 'AWB', cell: ({ getValue }) => String(getValue() ?? 'Pending') },
 ];
 
-const FILM_ORDER_COLUMNS: ColumnDef<StaffOrderRow, unknown>[] = [
-  { accessorKey: 'itemsSummary', header: 'Items' },
-  { accessorKey: 'city', header: 'City' },
-  { accessorKey: 'fulfillmentState', header: 'Status' },
-];
-
 export const AdminDashboard: React.FC = () => {
   const queryClient = useQueryClient();
   const { overview, orders } = useStaffData('admin');
@@ -100,115 +107,130 @@ export const AdminDashboard: React.FC = () => {
     refetchInterval: 30_000,
   });
 
-  const [phase, setPhase] = useState<StorePhase>('OPEN');
-  const [queueEnabled, setQueueEnabled] = useState(false);
+  const settings = usePublicSettings();
+  const stock = usePublicStock();
+  const [nextPhase, setPhase] = useState<StorePhase>();
+  const [nextQueue, setQueueEnabled] = useState<boolean>();
+  const [saving, setSaving] = useState(false);
+  const phase = nextPhase ?? stock.data?.phase;
+  const queueEnabled = nextQueue ?? settings.data?.queueEnabled;
+  const editable = phase === 'OPEN' || phase === 'CLOSED' || phase === 'COMING_SOON';
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [exportJob, setExportJob] = useState<ExportJob | null>(null);
 
   const handlePhaseSave = async () => {
-    await api.updateStorePhase(phase, queueEnabled);
-    await queryClient.invalidateQueries({ queryKey: ['public'] });
-    await queryClient.invalidateQueries({ queryKey: ['staff', 'audit'] });
-    setStatusMsg(`Updated store phase to ${phase} (queue=${queueEnabled}).`);
+    if (!editable || queueEnabled === undefined || saving) return;
+    setSaving(true);
+    try {
+      await api.updateStorePhase(phase, queueEnabled);
+      await queryClient.invalidateQueries({ queryKey: ['public'] });
+      await queryClient.invalidateQueries({ queryKey: ['staff', 'audit'] });
+      setStatusMsg('Store settings updated.');
+      setPhase(undefined);
+      setQueueEnabled(undefined);
+    } catch {
+      setStatusMsg('Could not save store settings. Please retry.');
+    } finally {
+      setSaving(false);
+    }
   };
-
   const handleQrExport = async () => {
-    const job = await api.requestExport('qr_batch');
-    setExportJob(job);
+    setSaving(true);
+    setStatusMsg(null);
+    try {
+      setExportJob(await api.requestExport('qr_batch'));
+    } catch {
+      setStatusMsg('Could not generate the QR batch. Please retry.');
+    } finally {
+      setSaving(false);
+    }
   };
-
-  const ov = overview.data;
 
   return (
-    <div>
-      <div className="staff-header">
-        <h1>Super Admin Dashboard</h1>
-        <span className="staff-muted">
-          {ov ? `Updated ${formatIstDateTime(ov.asOf)}` : 'Loading…'}
-        </span>
-      </div>
-
+    <>
       <StaffStateBanner
-        loading={overview.isLoading}
-        error={overview.isError}
-        onRetry={() => overview.refetch()}
+        loading={overview.isLoading || orders.isLoading}
+        error={overview.isError || orders.isError}
+        onRetry={() => {
+          void overview.refetch();
+          void orders.refetch();
+        }}
       />
-
-      {ov && (
-        <div className="staff-kpi-grid">
+      {overview.data && orders.data && (
+        <ReportDashboard ov={overview.data} rows={orders.data} film={false}>
           <div className="staff-card">
-            <div className="staff-kpi-label">Site Health &amp; Traffic</div>
-            <div className="staff-kpi-value">
-              {ov.siteHealth.toUpperCase()} · {ov.liveTraffic}
+            <h2>Store Controls &amp; QR Batch Generation</h2>
+            <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', alignItems: 'center' }}>
+              <label>
+                Phase{' '}
+                <select
+                  disabled={saving}
+                  value={phase ?? ''}
+                  onChange={(e) => setPhase(e.target.value as StorePhase)}
+                >
+                  {!editable && (
+                    <option value={phase ?? ''} disabled>
+                      {phase ?? 'Loading…'}
+                    </option>
+                  )}
+                  <option value="OPEN">OPEN</option>
+                  <option value="COMING_SOON">COMING_SOON</option>
+                  <option value="CLOSED">CLOSED</option>
+                </select>
+              </label>
+              <label>
+                <input
+                  type="checkbox"
+                  disabled={saving || queueEnabled === undefined}
+                  checked={queueEnabled ?? false}
+                  onChange={(e) => setQueueEnabled(e.target.checked)}
+                />{' '}
+                Enable Waiting Room Queue
+              </label>
+              <button
+                type="button"
+                className="staff-btn-primary"
+                disabled={saving || !editable || queueEnabled === undefined}
+                onClick={handlePhaseSave}
+              >
+                Apply Settings
+              </button>
+              <button
+                type="button"
+                className="staff-btn-ghost"
+                disabled={saving}
+                onClick={handleQrExport}
+              >
+                Generate QR Batch (PDF/CSV)
+              </button>
             </div>
+            {statusMsg && <p role="status">{statusMsg}</p>}
+            {exportJob && (
+              <p role="status">
+                Export job <strong>{exportJob.jobId}</strong> ({exportJob.type}): {exportJob.status}
+              </p>
+            )}
           </div>
+          <ScanToPackPanel
+            onPacked={() => {
+              void queryClient.invalidateQueries({ queryKey: ['staff'] });
+            }}
+          />
           <div className="staff-card">
-            <div className="staff-kpi-label">Payment Success</div>
-            <div className="staff-kpi-value">{ov.paymentSuccessRate}%</div>
+            <h2>Activity Audit Log</h2>
+            <DataTable
+              data={audit.data ?? []}
+              columns={AUDIT_COLUMNS}
+              loading={audit.isLoading}
+              loadingText="Loading audit logs…"
+              emptyText="No audit activity recorded yet."
+            />
           </div>
-          <div className="staff-card">
-            <div className="staff-kpi-label">Gross Sales</div>
-            <div className="staff-kpi-value">{formatMoney(ov.grossRevenuePaise)}</div>
-          </div>
-          <div className="staff-card">
-            <div className="staff-kpi-label">Limited Sold / Cap</div>
-            <div className="staff-kpi-value">
-              {ov.limitedSold} / {ov.limitedCap}
-            </div>
-          </div>
-        </div>
+        </ReportDashboard>
       )}
-
-      <div className="staff-card">
-        <h2>Store Controls &amp; QR Batch Generation</h2>
-        <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', alignItems: 'center' }}>
-          <label>
-            Phase{' '}
-            <select value={phase} onChange={(e) => setPhase(e.target.value as StorePhase)}>
-              <option value="OPEN">OPEN</option>
-              <option value="COMING_SOON">COMING_SOON</option>
-              <option value="CLOSED">CLOSED</option>
-            </select>
-          </label>
-          <label>
-            <input
-              type="checkbox"
-              checked={queueEnabled}
-              onChange={(e) => setQueueEnabled(e.target.checked)}
-            />{' '}
-            Enable Waiting Room Queue
-          </label>
-          <button type="button" className="staff-btn-primary" onClick={handlePhaseSave}>
-            Apply Settings
-          </button>
-          <button type="button" className="staff-btn-ghost" onClick={handleQrExport}>
-            Generate QR Batch (PDF/CSV)
-          </button>
-        </div>
-        {statusMsg && <p role="status">{statusMsg}</p>}
-        {exportJob && (
-          <p role="status">
-            Export job <strong>{exportJob.jobId}</strong> ({exportJob.type}): {exportJob.status}
-          </p>
-        )}
-      </div>
-
-      <ScanToPackPanel onPacked={() => orders.refetch()} />
-
-      <div className="staff-card">
-        <h2>Activity Audit Log</h2>
-        <DataTable
-          data={audit.data ?? []}
-          columns={AUDIT_COLUMNS}
-          loading={audit.isLoading}
-          loadingText="Loading audit logs…"
-          emptyText="No audit activity recorded yet."
-        />
-      </div>
-    </div>
+    </>
   );
 };
-
 export const OperationsDashboard: React.FC = () => {
   const { overview, orders } = useStaffData('operations');
   const [search, setSearch] = useState('');
@@ -220,9 +242,9 @@ export const OperationsDashboard: React.FC = () => {
         (o) =>
           o.orderId.toLowerCase().includes(search.toLowerCase()) ||
           o.city.toLowerCase().includes(search.toLowerCase()) ||
-          (o.customerName ?? '').toLowerCase().includes(search.toLowerCase())
+          (o.customerName ?? '').toLowerCase().includes(search.toLowerCase()),
       ),
-    [orders.data, search]
+    [orders.data, search],
   );
 
   return (
@@ -260,7 +282,8 @@ export const OperationsDashboard: React.FC = () => {
       <div className="staff-card">
         <h2>Dispatch Gate &amp; AWB Batch Import</h2>
         <p className="staff-muted">
-          Dispatch export is gated until all paid orders are packed. Upload courier AWB CSV to link tracking IDs.
+          Dispatch export is gated until all paid orders are packed. Upload courier AWB CSV to link
+          tracking IDs.
         </p>
         <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
           <button
@@ -387,73 +410,22 @@ export const FinanceDashboard: React.FC = () => {
 
 export const FilmPartnerDashboard: React.FC = () => {
   const { overview, orders } = useStaffData('film');
-  const ov = overview.data;
-
   return (
-    <div>
-      <div className="staff-header">
-        <h1>Film Partner Dashboard (Read-Only)</h1>
-        <span className="staff-muted">{ov ? `Updated ${formatIstDateTime(ov.asOf)}` : 'Loading…'}</span>
-      </div>
-
+    <>
       <StaffStateBanner
-        loading={overview.isLoading}
-        error={overview.isError}
-        onRetry={() => overview.refetch()}
+        loading={overview.isLoading || orders.isLoading}
+        error={overview.isError || orders.isError}
+        onRetry={() => {
+          void overview.refetch();
+          void orders.refetch();
+        }}
       />
-
-      {ov && (
-        <>
-          <div className="staff-kpi-grid">
-            <div className="staff-card">
-              <div className="staff-kpi-label">Royalty Earned (excl. GST)</div>
-              <div className="staff-kpi-value">{formatMoney(ov.royaltyPaise ?? 0)}</div>
-            </div>
-            <div className="staff-card">
-              <div className="staff-kpi-label">Fan Tee Sold (15%)</div>
-              <div className="staff-kpi-value">
-                {ov.fanSold} / {ov.fanCap}
-              </div>
-            </div>
-            <div className="staff-card">
-              <div className="staff-kpi-label">Limited Sold (20%)</div>
-              <div className="staff-kpi-value">
-                {ov.limitedSold} / {ov.limitedCap}
-              </div>
-            </div>
-          </div>
-
-          <div className="staff-card">
-            <h2>Pieces Sold by Day</h2>
-            <div style={{ width: '100%', height: 240 }}>
-              <ResponsiveContainer>
-                <BarChart data={ov.dailyTrend}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="date" />
-                  <YAxis />
-                  <Tooltip />
-                  <Bar dataKey="pieces" fill="#101011" name="Pieces" />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          </div>
-        </>
+      {overview.data && orders.data && (
+        <ReportDashboard ov={overview.data} rows={orders.data} film={true}></ReportDashboard>
       )}
-
-      <div className="staff-card">
-        <h2>Latest Orders (Tee / Size / City Only — No Customer PII)</h2>
-        <DataTable
-          data={orders.data ?? []}
-          columns={FILM_ORDER_COLUMNS}
-          loading={orders.isLoading}
-          loadingText="Loading orders…"
-          emptyText="No orders recorded yet."
-        />
-      </div>
-    </div>
+    </>
   );
 };
-
 export const FactoryDashboard: React.FC = () => {
   const { overview, orders } = useStaffData('factory');
   const ov = overview.data;

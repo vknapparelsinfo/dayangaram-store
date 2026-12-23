@@ -24,7 +24,7 @@ import type {
 import { httpJson } from './api/client';
 import { mockBackend } from './api/mockServer';
 
-const isMock = () => ENV.apiMode !== 'live' || !ENV.apiOrigin;
+export const isMock = () => ENV.apiMode !== 'live' || !ENV.apiOrigin;
 
 export const api = {
   // Public storefront endpoints (Page 19)
