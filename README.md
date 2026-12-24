@@ -41,4 +41,3 @@ Copy `frontend/.env.example` to `frontend/.env` when connecting to a live backen
 | `npm test` | Run Vitest unit, component, integration & Axe tests |
 | `npm run test:coverage` | Run Vitest with V8 coverage report |
 | `npm run test:e2e` | Run Playwright E2E tests across Chromium, Firefox, WebKit & mobile viewports |
-| `npm run lhci` | Run Lighthouse CI checks against `dist/` |
