@@ -156,6 +156,7 @@ export const PeekingFooter: React.FC = () => {
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
     >
+      <div className="dg-peek-arch" aria-hidden="true" />
       <div className="dg-peek-top">
         <nav aria-label="Footer navigation">
           {FOOTER_NAV.map((item) => (

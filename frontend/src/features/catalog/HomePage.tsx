@@ -1,10 +1,11 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { AlertBanner } from '../../components/ui/StatusBanner';
 import { ProductCard } from '../../components/ui/ProductCard';
 import { ASSET_PATHS, DEFAULT_PRODUCTS, FAQ_ITEMS, PARTNERS, formatIstDateTime, formatMoney } from '../../config';
 import { PHASE_NOTICE } from '../../config/navigation';
-import { usePublicSettings, usePublicStock } from '../../hooks/useStoreQueries';
+import { usePublicSettings, usePublicStock, useReducedMotion } from '../../hooks/useStoreQueries';
 import { StoryStage } from '../cinematic/StoryStage';
+import { useSectionTransitions } from '../cinematic/useSectionTransitions';
 
 export const CollectionSection: React.FC = () => {
   const { data: settings } = usePublicSettings();
@@ -77,6 +78,10 @@ export const CollectionSection: React.FC = () => {
 
 export const HomePage: React.FC = () => {
   const { data: settings } = usePublicSettings();
+  const reducedMotion = useReducedMotion();
+  const pageRef = useRef<HTMLDivElement>(null);
+  useSectionTransitions(pageRef, reducedMotion);
+
   const products = settings?.products ?? DEFAULT_PRODUCTS;
 
   const marqueeTags = [
@@ -90,16 +95,18 @@ export const HomePage: React.FC = () => {
   ];
 
   return (
-    <>
+    <div ref={pageRef} className="dg-home-flow">
       <StoryStage />
-      <div className="marqueeBand" aria-hidden="true">
-        <div className="marqueeTrack">
-          {[...marqueeTags, ...marqueeTags].map((tag, i) => (
-            <span className="marqueeItem" key={`${tag}-${i}`}>
-              {tag}
-              <i />
-            </span>
-          ))}
+      <div className="dg-marquee-shell">
+        <div className="marqueeBand" aria-hidden="true">
+          <div className="marqueeTrack">
+            {[...marqueeTags, ...marqueeTags].map((tag, i) => (
+              <span className="marqueeItem" key={`${tag}-${i}`}>
+                {tag}
+                <i />
+              </span>
+            ))}
+          </div>
         </div>
       </div>
 
@@ -109,10 +116,13 @@ export const HomePage: React.FC = () => {
         <h2>Pre-booking</h2>
         <div>
           {FAQ_ITEMS.map(([q, a]) => (
-            <details key={q}>
-              <summary>{q}</summary>
-              <p>{a}</p>
-            </details>
+            <div key={q} className="dg-faq-row">
+              <details className="dg-faq-item">
+                <summary>{q}</summary>
+                <p>{a}</p>
+              </details>
+              <span className="dg-faq-rule" aria-hidden="true" />
+            </div>
           ))}
         </div>
       </section>
@@ -125,23 +135,32 @@ export const HomePage: React.FC = () => {
           ))}
         </div>
       </section>
-    </>
+    </div>
   );
 };
 
-export const DropPage: React.FC = () => (
-  <>
-    <CollectionSection />
-    <section className="pad faq">
-      <h2>Pre-booking</h2>
-      <div>
-        {FAQ_ITEMS.map(([q, a]) => (
-          <details key={q}>
-            <summary>{q}</summary>
-            <p>{a}</p>
-          </details>
-        ))}
-      </div>
-    </section>
-  </>
-);
+export const DropPage: React.FC = () => {
+  const reducedMotion = useReducedMotion();
+  const pageRef = useRef<HTMLDivElement>(null);
+  useSectionTransitions(pageRef, reducedMotion);
+
+  return (
+    <div ref={pageRef} className="dg-drop-flow">
+      <CollectionSection />
+      <section className="pad faq">
+        <h2>Pre-booking</h2>
+        <div>
+          {FAQ_ITEMS.map(([q, a]) => (
+            <div key={q} className="dg-faq-row">
+              <details className="dg-faq-item">
+                <summary>{q}</summary>
+                <p>{a}</p>
+              </details>
+              <span className="dg-faq-rule" aria-hidden="true" />
+            </div>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+};

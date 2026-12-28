@@ -53,3 +53,16 @@ export const PEEK_FOOTER_MOTION = {
   waveDurationMs: 720,
   bubbleAutoHideMs: 4200,
 } as const;
+
+export const SECTION_TRANSITIONS = {
+  marqueeSkewStart: -2.2,
+  marqueeScrub: 0.45,
+  curtainDuration: 0.78,
+  curtainStagger: 0.14,
+  curtainEase: 'power4.inOut',
+  revealEase: 'power3.out',
+  faqDuration: 0.6,
+  faqStagger: 0.06,
+  partnerDuration: 0.55,
+  partnerStagger: 0.075,
+} as const;

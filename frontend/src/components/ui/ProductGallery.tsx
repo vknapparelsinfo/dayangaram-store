@@ -52,7 +52,10 @@ export const ProductGallery: React.FC<{
           className="dg-img-reveal"
           src={activeSrc}
           alt={name}
-          style={zooming && !(isLimited && thumbIdx === 1) ? { transformOrigin: zoomOrigin } : undefined}
+          style={{
+            viewTransitionName: thumbIdx === 0 ? `dg-product-${slug}` : undefined,
+            ...(zooming && !(isLimited && thumbIdx === 1) ? { transformOrigin: zoomOrigin } : {}),
+          }}
         />
       </button>
 

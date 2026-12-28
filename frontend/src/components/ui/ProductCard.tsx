@@ -12,9 +12,15 @@ export const ProductCard: React.FC<{
   available?: number;
   soldOut?: boolean;
 }> = ({ slug, item, phase, available, soldOut }) => (
-  <Link to={ROUTES.product(slug)} className="product">
+  <Link to={ROUTES.product(slug)} viewTransition className="product">
     <div className="productImg">
-      <img src={item.images[0]} alt={item.name} loading="lazy" />
+      <img
+        src={item.images[0]}
+        alt={item.name}
+        loading="lazy"
+        style={{ viewTransitionName: `dg-product-${slug}` }}
+      />
+      <span className="dg-print-curtain" aria-hidden="true" />
       <StockBadge phase={phase} slug={slug} item={item} available={available} soldOut={soldOut} />
       <i className="plus" aria-hidden="true">
         +

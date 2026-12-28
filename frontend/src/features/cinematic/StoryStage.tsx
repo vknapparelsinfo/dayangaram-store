@@ -205,16 +205,6 @@ export const StoryStage: React.FC = () => {
           clearProps: 'transform,opacity',
         });
       }
-      if (!reducedMotion) {
-        gsap.from('.faq h2, .faq details', {
-          y: 22,
-          duration: 0.58,
-          stagger: 0.055,
-          ease: 'power3.out',
-          clearProps: 'transform',
-          scrollTrigger: { trigger: '.faq', start: 'top 94%', once: true },
-        });
-      }
     }, section);
 
     const isCoarse = window.matchMedia('(pointer: coarse)').matches;

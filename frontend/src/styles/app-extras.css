@@ -577,3 +577,224 @@ footer.dg-peek-footer .foot {
     animation: none;
   }
 }
+
+/* === Cinematic Section Transitions === */
+.dg-home-flow,
+.dg-drop-flow {
+  overflow-x: clip;
+}
+
+.dg-marquee-shell {
+  position: relative;
+  z-index: 4;
+  overflow: clip;
+  background: var(--paper);
+  padding-block: clamp(10px, 1.4vw, 22px);
+}
+
+.dg-marquee-shell .marqueeBand {
+  border-top: 2px solid #ffcc25;
+  border-bottom: 2px solid rgba(255, 100, 32, 0.55);
+  box-shadow: 0 18px 40px rgba(16, 16, 17, 0.14);
+}
+
+/* Screen-print shutter curtain wipe across product card images */
+.dg-print-curtain {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: linear-gradient(180deg, #101011 0%, #101011 94%, #ffcc25 94%, #ff6420 100%);
+  transform: scaleY(0);
+  transform-origin: top center;
+  pointer-events: none;
+}
+
+/* Keep badges above the screen-print wipe */
+.productImg .badge,
+.productImg .plus {
+  z-index: 3;
+}
+
+/* Hand-drawn ink divider rule for FAQ rows (outside <details> so closed rows stay visible) */
+.dg-faq-row {
+  position: relative;
+}
+
+details.dg-faq-item {
+  border-block-end: 0;
+}
+
+.dg-faq-rule {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: linear-gradient(90deg, #101011 0%, rgba(16, 16, 17, 0.35) 68%, #ff6420 100%);
+  transform-origin: left center;
+  pointer-events: none;
+}
+
+/* Partners subtle hover polish */
+.partners img {
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
+}
+
+.partners img:hover {
+  transform: translateY(-3px) scale(1.04);
+}
+
+/* Curved cinema horizon arch bridging light sections into dark PeekingFooter */
+.dg-peek-arch {
+  position: absolute;
+  left: -4%;
+  right: -4%;
+  top: -1px;
+  height: clamp(22px, 3vw, 44px);
+  background: #0a0a0b;
+  border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+  transform: translate3d(0, calc(var(--peek-p, 1) * -62%), 0)
+    scaleY(calc(1 - var(--peek-p, 1) * 0.72));
+  transform-origin: center bottom;
+  border-top: 2px solid rgba(255, 204, 37, 0.78);
+  pointer-events: none;
+  z-index: 0;
+  opacity: calc(0.95 - var(--peek-p, 1) * 0.65);
+}
+
+footer.dg-peek-footer::before {
+  z-index: 2;
+}
+
+/* Native View Transitions API: smooth shared-element product fly & page crossfade */
+@supports (view-transition-name: none) {
+  ::view-transition-old(root) {
+    animation: dgVtOut 220ms cubic-bezier(0.4, 0, 1, 1) both;
+  }
+
+  ::view-transition-new(root) {
+    animation: dgVtIn 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  ::view-transition-group(dg-product-fan-tee),
+  ::view-transition-group(dg-product-limited-edition) {
+    animation-duration: 420ms;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+
+@keyframes dgVtOut {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes dgVtIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dg-print-curtain {
+    display: none;
+  }
+
+  .dg-peek-arch {
+    display: none;
+  }
+
+  ::view-transition-old(root),
+  ::view-transition-new(root),
+  ::view-transition-group(dg-product-fan-tee),
+  ::view-transition-group(dg-product-limited-edition) {
+    animation: none !important;
+  }
+}
+
+/* === Balanced One-Screen Desktop Fit for "The Drop" === */
+@media (min-width: 761px) {
+  #shop.pad {
+    padding-block: clamp(38px, 3.8vw, 64px);
+  }
+
+  .dg-drop-flow #shop.pad {
+    padding-top: clamp(84px, 6.8vw, 104px);
+  }
+
+  #shop > .line,
+  #shop .grid,
+  #shop .fine {
+    max-width: min(1060px, max(680px, calc((100svh - 275px) * 1.98)));
+    margin-inline: auto;
+  }
+
+  #shop > .line {
+    align-items: baseline;
+  }
+
+  #shop h2 {
+    font-size: clamp(2.4rem, 4.2vw, 4.4rem);
+    line-height: 0.98;
+  }
+
+  #shop .grid {
+    margin-top: clamp(16px, 1.8vw, 26px);
+    margin-bottom: 1rem;
+    gap: clamp(18px, 2.3vw, 36px);
+  }
+
+  #shop .productImg {
+    width: 100%;
+    aspect-ratio: 0.96;
+    background: #b6b8ba;
+  }
+
+  #shop .productImg img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 78%;
+  }
+
+  #shop .product .line {
+    margin: 0.75rem 0 0.25rem;
+    font-size: clamp(1.05rem, 1.3vw, 1.4rem);
+  }
+
+  #shop .fine {
+    padding-top: 0.9rem;
+  }
+}
+
+/* Cleanly crop the 4px stray sleeve sliver on the right edge of fan.webp */
+.productImg img[src$="fan.webp"] {
+  object-position: 28% 78%;
+  transform: scale(1.03);
+  transform-origin: left center;
+}
+
+.product:hover .productImg img[src$="fan.webp"] {
+  transform: scale(1.06);
+}
+
+/* Crisp neutral specular sheen on hover so the obsidian black tee stays rich black */
+.product .productImg::after {
+  background: radial-gradient(
+    circle at var(--sx, 50%) var(--sy, 50%),
+    rgba(255, 252, 244, 0.16) 0%,
+    rgba(255, 252, 244, 0.04) 30%,
+    transparent 60%
+  );
+  z-index: 2;
+}
