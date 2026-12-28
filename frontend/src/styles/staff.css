@@ -165,6 +165,13 @@
   border-top: 6px solid #ffbc24;
   padding: 2rem;
 }
+.staff-auth-card h1 {
+  margin: 0.75rem 0 0;
+  font-size: clamp(1.75rem, 4vw, 2.35rem);
+  line-height: 1.06;
+  letter-spacing: -0.01em;
+  overflow-wrap: break-word;
+}
 .staff-mark {
   width: 52px;
   background: #201e19;
