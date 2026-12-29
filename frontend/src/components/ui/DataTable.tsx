@@ -26,6 +26,8 @@ export function DataTable<T>({
 }: DataTableProps<T>) {
   const [sorting, setSorting] = useState<SortingState>([]);
 
+  // TanStack Table v8 exposes mutable table helpers that React Compiler flags by design.
+  // eslint-disable-next-line react-hooks/incompatible-library
   const table = useReactTable({
     data,
     columns,

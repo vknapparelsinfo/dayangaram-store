@@ -4,7 +4,7 @@ import type { ColumnDef } from '@tanstack/react-table';
 import { Button, ButtonLink } from '../components/ui/Button';
 import { FormField } from '../components/ui/FormField';
 import { AlertBanner, EmptyState, Skeleton } from '../components/ui/StatusBanner';
-import { getStockBadgeText } from '../components/ui/StockBadge';
+import { getStockBadgeText } from '../components/ui/stockBadgeText';
 import { ProductCard } from '../components/ui/ProductCard';
 import { ProductGallery } from '../components/ui/ProductGallery';
 import { DataTable } from '../components/ui/DataTable';
@@ -127,6 +127,28 @@ describe('UI Design System & Accessibility', () => {
 
     fireEvent.click(mainBtn);
     expect(onEnlarge).toHaveBeenCalledWith(item.images[0]);
+  });
+
+  it('labels Limited Edition close-up view clearly in ProductGallery', () => {
+    const item = DEFAULT_PRODUCTS['limited-edition'];
+    renderWithProviders(
+      <ProductGallery
+        slug="limited-edition"
+        name={item.name}
+        images={item.images}
+        isLimited
+        thumbIdx={1}
+        onSelectThumb={vi.fn()}
+        onEnlarge={vi.fn()}
+      />
+    );
+    expect(screen.getByRole('button', { name: 'Signature & number close-up' })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
+    expect(
+      screen.getByRole('img', { name: /Limited Edition — Signature & number close-up/i })
+    ).toBeInTheDocument();
   });
 
   it('renders DataTable with sorting, loading, and empty states', async () => {

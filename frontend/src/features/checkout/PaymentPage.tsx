@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../../api';
 import { ENV, formatIstDateTime, formatMoney } from '../../config';
@@ -25,7 +25,7 @@ export const PaymentPage: React.FC = () => {
   const [retryEligible, setRetryEligible] = useState(true);
   const [polling, setPolling] = useState(false);
 
-  const checkStatus = async () => {
+  const checkStatus = useCallback(async () => {
     setPolling(true);
     try {
       const res = await api.getPaymentStatus(orderId, accessProof);
@@ -41,7 +41,7 @@ export const PaymentPage: React.FC = () => {
     } finally {
       setPolling(false);
     }
-  };
+  }, [orderId, accessProof, clearCart, navigate]);
 
   useEffect(() => {
     if (paymentState !== 'verifying') return;
@@ -49,7 +49,7 @@ export const PaymentPage: React.FC = () => {
       void checkStatus();
     }, 2000);
     return () => clearInterval(interval);
-  }, [paymentState]);
+  }, [paymentState, checkStatus]);
 
   const openRazorpay = () => {
     if (ENV.apiMode === 'live' && window.Razorpay && orderInit) {

@@ -30,7 +30,14 @@ export const CheckoutPage: React.FC = () => {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  const idempotencyKey = useMemo(() => crypto.randomUUID(), [lines]);
+  const linesKey = useMemo(
+    () => lines.map((l) => `${l.productId}:${l.size}:${l.quantity}`).join('|'),
+    [lines]
+  );
+  const idempotencyKey = useMemo(
+    () => (linesKey ? crypto.randomUUID() : ''),
+    [linesKey]
+  );
 
   const refreshQuote = () => {
     if (!lines.length) return;
