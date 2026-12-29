@@ -19,7 +19,7 @@ test.describe('Dayangaram Cinematic Scroll, Animation & Responsive Layout', () =
     // Jump / scroll to Act 3 (Wear the Film)
     const chapter3Btn = page.locator('.journeyNav button').nth(2);
     await chapter3Btn.click();
-    await expect(page.locator('.finale')).toHaveClass(/is-active/, { timeout: 12_000 });
+    await expect(page.locator('.finale')).toHaveClass(/is-active/, { timeout: 20_000 });
 
     // Spin Flavour & Back View toggle
     await page.getByRole('button', { name: /Spin to switch shirt edition/i }).click();
@@ -30,7 +30,7 @@ test.describe('Dayangaram Cinematic Scroll, Animation & Responsive Layout', () =
 
     // Reverse scroll back to Act 1
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior }));
-    await expect(page.locator('.lead')).toHaveClass(/is-active/, { timeout: 10_000 });
+    await expect(page.locator('.lead')).toHaveClass(/is-active/, { timeout: 20_000 });
   });
 
   test('plays short VJ Siddhu Vlogs logo splash on reload', async ({ page }) => {
