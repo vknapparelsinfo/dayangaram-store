@@ -6,6 +6,7 @@ import { PHASE_NOTICE } from '../../config/navigation';
 import { usePublicSettings, usePublicStock, useReducedMotion } from '../../hooks/useStoreQueries';
 import { StoryStage } from '../cinematic/StoryStage';
 import { useSectionTransitions } from '../cinematic/useSectionTransitions';
+import { usePageMeta } from '../../hooks/usePageMeta';
 
 export const CollectionSection: React.FC = () => {
   const { data: settings } = usePublicSettings();
@@ -83,6 +84,16 @@ export const HomePage: React.FC = () => {
   useSectionTransitions(pageRef, reducedMotion);
 
   const products = settings?.products ?? DEFAULT_PRODUCTS;
+  const brandName = settings?.brandName ?? 'Dayangaram';
+
+  usePageMeta({
+    title: `${brandName} — Official Film Merchandise · VJ Siddhu`,
+    description:
+      'Official Dayangaram film merchandise featuring VJ Siddhu. Pre-book the Fan Tee and numbered Limited Edition tee with GST included and free India delivery.',
+    image: '/assets/poster.webp',
+    path: '/',
+    type: 'website',
+  });
 
   const marqueeTags = [
     'DAYANGARAM',
@@ -140,9 +151,20 @@ export const HomePage: React.FC = () => {
 };
 
 export const DropPage: React.FC = () => {
+  const { data: settings } = usePublicSettings();
   const reducedMotion = useReducedMotion();
   const pageRef = useRef<HTMLDivElement>(null);
   useSectionTransitions(pageRef, reducedMotion);
+
+  const brandName = settings?.brandName ?? 'Dayangaram';
+  usePageMeta({
+    title: `The Drop — ${brandName}`,
+    description:
+      'Shop the official Dayangaram Fan Tee and numbered Limited Edition tee. Pre-booking open with free delivery across India.',
+    image: '/assets/pair.webp',
+    path: '/drop',
+    type: 'website',
+  });
 
   return (
     <div ref={pageRef} className="dg-drop-flow">

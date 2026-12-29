@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import { ShoppingBag, X } from 'lucide-react';
 import { TitleArt } from '../components/TitleArt';
@@ -21,8 +21,19 @@ export const StoreShell: React.FC = () => {
 
   const [returnBarDismissed, setReturnBarDismissed] = useState(false);
   const [showReturnBar, setShowReturnBar] = useState(false);
+  const [hideReturnBarInStory, setHideReturnBarInStory] = useState(false);
+  const [inHeroTop, setInHeroTop] = useState(true);
 
   const bagCount = lines.reduce((sum, l) => sum + l.quantity, 0);
+  const prevBagCountRef = useRef(bagCount);
+  const [bagBumpKey, setBagBumpKey] = useState(0);
+
+  useEffect(() => {
+    if (bagCount !== prevBagCountRef.current) {
+      prevBagCountRef.current = bagCount;
+      setBagBumpKey((k) => k + 1);
+    }
+  }, [bagCount]);
   const isHome = location.pathname === '/';
   const hideReturnBar =
     location.pathname.startsWith('/checkout') ||
@@ -42,6 +53,45 @@ export const StoreShell: React.FC = () => {
       return () => clearTimeout(t);
     }
   }, [location.pathname, returnBarDismissed]);
+
+  useEffect(() => {
+    if (!isHome) {
+      setHideReturnBarInStory(false);
+      setInHeroTop(false);
+      return;
+    }
+    const updateScrollState = () => {
+      const story = document.querySelector<HTMLElement>('.story');
+      if (!story) {
+        setHideReturnBarInStory(false);
+        setInHeroTop(true);
+        return;
+      }
+      const travel = Math.max(1, story.offsetHeight - window.innerHeight);
+      const y = window.scrollY;
+      setInHeroTop(y <= 80);
+      // Hide floating quick bar while scrolling through Act 2 & Act 3 so it never overlaps the Act 3 shirt switcher.
+      setHideReturnBarInStory(y > 80 && y < travel - 40);
+    };
+    updateScrollState();
+    window.addEventListener('scroll', updateScrollState, { passive: true });
+    window.addEventListener('resize', updateScrollState, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', updateScrollState);
+      window.removeEventListener('resize', updateScrollState);
+    };
+  }, [isHome]);
+
+  const returnBarVisible = showReturnBar && !returnBarDismissed && !hideReturnBar && !hideReturnBarInStory;
+
+  useEffect(() => {
+    document.body.classList.toggle('dg-return-bar-open', returnBarVisible);
+    document.body.classList.toggle('dg-home-hero', isHome && inHeroTop);
+    return () => {
+      document.body.classList.remove('dg-return-bar-open');
+      document.body.classList.remove('dg-home-hero');
+    };
+  }, [returnBarVisible, isHome, inHeroTop]);
 
   return (
     <>
@@ -68,7 +118,11 @@ export const StoreShell: React.FC = () => {
           onClick={() => setBagOpen(true)}
         >
           <ShoppingBag size={20} strokeWidth={1.8} aria-hidden="true" />
-          <span>Bag</span> (<b id="count">{bagCount}</b>)
+          <span>Bag</span> (
+          <b id="count" key={bagBumpKey} className={bagBumpKey > 0 ? 'dg-bag-bump' : undefined}>
+            {bagCount}
+          </b>
+          )
         </button>
       </header>
 
@@ -87,7 +141,7 @@ export const StoreShell: React.FC = () => {
 
       <aside
         id="returnBar"
-        className={showReturnBar && !returnBarDismissed && !hideReturnBar ? 'show' : ''}
+        className={returnBarVisible ? 'show' : ''}
         aria-label="Quick jump for returning visitors"
       >
         <span className="rb-tag">Welcome back</span>

@@ -14,6 +14,12 @@ export const ProductGallery: React.FC<{
   const touchStartX = useRef<number | null>(null);
 
   const activeSrc = images[thumbIdx] ?? images[0];
+  const getViewLabel = (index: number) => {
+    if (index === 0) return 'Front view';
+    if (index === 1) return isLimited ? 'Signature & number close-up' : 'Back view';
+    return 'Halftone print detail';
+  };
+  const activeLabel = getViewLabel(thumbIdx);
 
   return (
     <div className="shoot">
@@ -51,27 +57,34 @@ export const ProductGallery: React.FC<{
           key={`${slug}-${thumbIdx}`}
           className="dg-img-reveal"
           src={activeSrc}
-          alt={name}
+          alt={`${name} — ${activeLabel}`}
           style={{
             viewTransitionName: thumbIdx === 0 ? `dg-product-${slug}` : undefined,
             ...(zooming && !(isLimited && thumbIdx === 1) ? { transformOrigin: zoomOrigin } : {}),
           }}
         />
+        <span className="dg-view-caption" aria-hidden="true">
+          {activeLabel}
+        </span>
       </button>
 
       <div className="thumbs">
-        {images.map((src, i) => (
-          <button
-            key={`${src}-${i}`}
-            type="button"
-            className={`thumb ${thumbIdx === i ? 'chosen' : ''}`}
-            aria-pressed={thumbIdx === i}
-            aria-label={i === 0 ? 'Front view' : i === 1 ? 'Detail view' : 'Print detail'}
-            onClick={() => onSelectThumb(i)}
-          >
-            <img src={src} alt="" />
-          </button>
-        ))}
+        {images.map((src, i) => {
+          const label = getViewLabel(i);
+          return (
+            <button
+              key={`${src}-${i}`}
+              type="button"
+              className={`thumb ${thumbIdx === i ? 'chosen' : ''}`}
+              aria-pressed={thumbIdx === i}
+              aria-label={label}
+              title={label}
+              onClick={() => onSelectThumb(i)}
+            >
+              <img src={src} alt="" />
+            </button>
+          );
+        })}
       </div>
     </div>
   );

@@ -1,11 +1,12 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ShoppingBag } from 'lucide-react';
 import { Button, ButtonLink } from '../../components/ui/Button';
 import { ProductGallery } from '../../components/ui/ProductGallery';
-import { AlertBanner } from '../../components/ui/StatusBanner';
+import { AlertBanner, Skeleton } from '../../components/ui/StatusBanner';
 import { DEFAULT_PRODUCTS, SIZES, formatMoney } from '../../config';
 import { ROUTES, SIZE_GUIDE_ROWS } from '../../config/navigation';
+import { usePageMeta } from '../../hooks/usePageMeta';
 import { usePublicSettings, usePublicStock } from '../../hooks/useStoreQueries';
 import type { ProductSlug, SizeCode } from '../../types/domain';
 import { useCartStore } from '../cart/cartStore';
@@ -23,7 +24,7 @@ export const ProductDetailPage: React.FC = () => {
   const resolvedSlug: ProductSlug = SLUG_MAP[slug] ?? 'fan-tee';
 
   const { data: settings } = usePublicSettings();
-  const { data: stock } = usePublicStock();
+  const { data: stock, isLoading: stockLoading } = usePublicStock();
 
   const addItem = useCartStore((s) => s.addItem);
   const setBagOpen = useCartStore((s) => s.setBagOpen);
@@ -59,9 +60,41 @@ export const ProductDetailPage: React.FC = () => {
         : 'Fan Tee is sold out.'
       : null;
 
-  useEffect(() => {
-    document.title = `${item.name} — ${settings?.brandName ?? 'Dayangaram'}`;
-  }, [item.name, settings?.brandName]);
+  const brandName = settings?.brandName ?? 'Dayangaram';
+  const productImage = item.images[0] ?? '/assets/poster.webp';
+  const productAvailability = prodStock?.soldOut
+    ? 'https://schema.org/OutOfStock'
+    : 'https://schema.org/PreOrder';
+
+  const productJsonLd = useMemo(
+    () => ({
+      '@context': 'https://schema.org',
+      '@type': 'Product',
+      name: `${brandName} ${item.name}`,
+      description: item.description,
+      image: productImage,
+      brand: {
+        '@type': 'Brand',
+        name: brandName,
+      },
+      offers: {
+        '@type': 'Offer',
+        priceCurrency: 'INR',
+        price: (item.pricePaise / 100).toFixed(2),
+        availability: productAvailability,
+      },
+    }),
+    [brandName, item.description, item.name, item.pricePaise, productAvailability, productImage]
+  );
+
+  usePageMeta({
+    title: `${item.name} — ${brandName}`,
+    description: item.description,
+    image: productImage,
+    path: ROUTES.product(resolvedSlug),
+    type: 'product',
+    jsonLd: productJsonLd,
+  });
 
   const handleAdd = (goCheckout: boolean) => {
     if (purchaseDisabledReason) {
@@ -117,7 +150,15 @@ export const ProductDetailPage: React.FC = () => {
         <p>{item.description}</p>
         <div className="meta">
           {item.color} · {item.material} ·{' '}
-          {prodStock ? `${prodStock.available.toLocaleString('en-IN')} available` : 'Checking stock'}
+          {stockLoading && !prodStock ? (
+            <span className="dg-stock-skeleton" aria-label="Checking stock">
+              <Skeleton width={88} height={14} />
+            </span>
+          ) : prodStock ? (
+            `${prodStock.available.toLocaleString('en-IN')} available`
+          ) : (
+            'Checking stock'
+          )}
         </div>
 
         {isLimited && (
