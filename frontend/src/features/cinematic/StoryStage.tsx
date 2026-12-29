@@ -227,7 +227,8 @@ export const StoryStage: React.FC = () => {
       const target = reducedMotion ? 0 : DURATION * limit(window.scrollY / travel);
       const dt = lastTs ? Math.min(STORY_MOTION.maxFrameDtMs, Math.max(1, now - lastTs)) : 16;
       const dist = target - currentT;
-      if (!lastTs || Math.abs(dist) < 0.001) {
+      const pastStoryViewport = window.scrollY >= travel + pin.clientHeight * 0.35;
+      if (!lastTs || Math.abs(dist) < 0.001 || pastStoryViewport) {
         currentT = target;
       } else {
         // Bound playhead velocity on both touch and desktop so aggressive flicks

@@ -34,6 +34,7 @@ export const STORY_MOTION = {
   },
   lenis: {
     lerp: 0.135,
+    wheelMultiplier: 0.78,
     smoothWheel: true,
     syncTouch: false,
     autoRaf: false,
