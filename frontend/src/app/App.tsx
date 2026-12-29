@@ -4,6 +4,9 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { StoreShell } from '../layouts/StoreShell';
 import { HomePage } from '../features/catalog/HomePage';
 import { ErrorBoundary } from './ErrorBoundary';
+import { registerUnauthorizedHandler } from '../api/client';
+import { useCartStore } from '../features/cart/cartStore';
+import { useStaffAuthStore } from '../features/auth/authStore';
 
 const DropPage = React.lazy(() =>
   import('../features/catalog/HomePage').then((m) => ({ default: m.DropPage }))
@@ -90,6 +93,23 @@ const queryClient = new QueryClient({
 const LegacyHashRedirect: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    registerUnauthorizedHandler(() => {
+      queryClient.removeQueries({ queryKey: ['staff'] });
+      queryClient.removeQueries({ queryKey: ['orders'] });
+      useCartStore.getState().clearSensitiveState();
+      useStaffAuthStore.getState().clearSession();
+      if (
+        window.location.pathname.startsWith('/staff/') &&
+        window.location.pathname !== '/staff/login' &&
+        window.location.pathname !== '/staff/mfa'
+      ) {
+        navigate('/staff/login', { replace: true });
+      }
+    });
+    return () => registerUnauthorizedHandler(null);
+  }, [navigate]);
 
   useEffect(() => {
     const hash = location.hash;

@@ -5,6 +5,7 @@ import { api, isMock } from '../api';
 import { ASSET_PATHS } from '../config';
 import { STAFF_ADMIN_NAV, ROUTES } from '../config/navigation';
 import { ROLE_DEFAULT_ROUTE, useStaffAuthStore } from '../features/auth/authStore';
+import { useCartStore } from '../features/cart/cartStore';
 import '../styles/staff.css';
 import '../styles/staff-portal.css';
 
@@ -18,6 +19,9 @@ export function StaffShell() {
       await api.staffLogout();
     } finally {
       queryClient.removeQueries({ queryKey: ['staff'] });
+      queryClient.removeQueries({ queryKey: ['orders'] });
+      queryClient.removeQueries({ queryKey: ['checkout'] });
+      useCartStore.getState().clearSensitiveState();
       clearSession();
       navigate(ROUTES.staffLogin, { replace: true });
     }

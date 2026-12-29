@@ -32,6 +32,7 @@ interface CartState {
   triggerReplayIntro: () => void;
   setAdmissionPass: (pass: string | null) => void;
   setOrderAccessProof: (orderId: string, proof: string) => void;
+  clearSensitiveState: () => void;
 
   addItem: (productId: ProductSlug, size: SizeCode, qty: number, availableStock?: number) => string | null;
   updateQty: (index: number, delta: number, availableStock?: number) => string | null;
@@ -67,6 +68,7 @@ export const useCartStore = create<CartState>()(
       setAdmissionPass: (admissionPass) => set({ admissionPass }),
       setOrderAccessProof: (orderId, proof) =>
         set((s) => ({ orderAccessProofs: { ...s.orderAccessProofs, [orderId]: proof } })),
+      clearSensitiveState: () => set({ admissionPass: null, orderAccessProofs: {} }),
 
       addItem: (productId, size, qty, availableStock) => {
         if (qty <= 0) return 'Select at least 1 item.';

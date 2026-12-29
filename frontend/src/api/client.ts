@@ -81,6 +81,13 @@ export function normalizeHttpError(status: number, body: Partial<ApiError> | nul
   });
 }
 
+type UnauthorizedHandler = () => void;
+let onUnauthorized: UnauthorizedHandler | null = null;
+
+export function registerUnauthorizedHandler(handler: UnauthorizedHandler | null): void {
+  onUnauthorized = handler;
+}
+
 export async function httpJson<T>(
   origin: string,
   path: string,
@@ -102,6 +109,9 @@ export async function httpJson<T>(
   const contentType = response.headers.get('content-type') ?? '';
   const payload = contentType.includes('application/json') ? await response.json().catch(() => null) : null;
   if (!response.ok) {
+    if (response.status === 401 && onUnauthorized) {
+      onUnauthorized();
+    }
     throw normalizeHttpError(response.status, payload, response.headers.get('Retry-After'));
   }
   return payload as T;

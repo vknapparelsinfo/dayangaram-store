@@ -1,12 +1,24 @@
 import type { ProductMeta, ProductSlug, SizeCode } from './types/domain';
 
+const rawApiMode = import.meta.env.VITE_API_MODE as 'mock' | 'live' | undefined;
+const rawApiOrigin = ((import.meta.env.VITE_API_ORIGIN as string | undefined) ?? '').trim();
+
 export const ENV = {
-  apiMode: (import.meta.env.VITE_API_MODE as 'mock' | 'live' | undefined) ?? 'mock',
-  apiOrigin: (import.meta.env.VITE_API_ORIGIN as string | undefined) ?? '',
+  apiMode: rawApiMode ?? 'mock',
+  apiModeExplicit: rawApiMode === 'mock' || rawApiMode === 'live',
+  apiOrigin: rawApiOrigin,
   supabaseUrl: (import.meta.env.VITE_SUPABASE_URL as string | undefined) ?? '',
   supabaseAnonKey: (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined) ?? '',
-  razorpayKeyId: (import.meta.env.VITE_RAZORPAY_KEY_ID as string | undefined) ?? 'rzp_test_dayangaram',
+  razorpayKeyId: (import.meta.env.VITE_RAZORPAY_KEY_ID as string | undefined) ?? '',
   turnstileSiteKey: (import.meta.env.VITE_TURNSTILE_SITE_KEY as string | undefined) ?? '',
+  sentryDsn: ((import.meta.env.VITE_SENTRY_DSN as string | undefined) ?? '').trim(),
+  sentryEnvironment:
+    ((import.meta.env.VITE_SENTRY_ENVIRONMENT as string | undefined) ?? '').trim() ||
+    (import.meta.env.PROD ? 'production' : 'development'),
+  sentryRelease: ((import.meta.env.VITE_SENTRY_RELEASE as string | undefined) ?? '').trim(),
+  sentryTracesSampleRate:
+    (import.meta.env.VITE_SENTRY_TRACES_SAMPLE_RATE as string | undefined) ?? '0.05',
+  demoMode: import.meta.env.VITE_DEMO_MODE === 'true',
 } as const;
 
 export const SIZES: SizeCode[] = ['S', 'M', 'L', 'XL', 'XXL'];

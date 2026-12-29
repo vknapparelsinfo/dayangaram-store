@@ -8,14 +8,32 @@ declare global {
   }
 }
 
+const EXTERNAL_SCRIPTS: Record<string, { url: string; integrity: string }> = {
+  'three@0.134.0/build/three.min.js': {
+    url: 'https://cdn.jsdelivr.net/npm/three@0.134.0/build/three.min.js',
+    integrity: 'sha384-9EQoUIJYrv09/oYhSxnw1VpLcfPw3BM9dE7+D/3wGUPeLLa7F9Z6OAoD+i/M6FK9',
+  },
+  'vanta@0.5.24/dist/vanta.dots.min.js': {
+    url: 'https://cdn.jsdelivr.net/npm/vanta@0.5.24/dist/vanta.dots.min.js',
+    integrity: 'sha384-kQQ7o4yeMrOeO8DpJKvO+tKx/MxnHFOQwuTvmFwh7bNHCnyBRfmIuXwwzHLD8XuM',
+  },
+};
+
 const scriptCache = new Map<string, Promise<void>>();
 function loadCdnScript(path: string): Promise<void> {
+  const entry = EXTERNAL_SCRIPTS[path];
+  if (!entry) {
+    return Promise.reject(new Error(`Disallowed external script: ${path}`));
+  }
   if (!scriptCache.has(path)) {
     scriptCache.set(
       path,
       new Promise((resolve, reject) => {
         const tag = document.createElement('script');
-        tag.src = `https://cdn.jsdelivr.net/npm/${path}`;
+        tag.src = entry.url;
+        tag.integrity = entry.integrity;
+        tag.crossOrigin = 'anonymous';
+        tag.referrerPolicy = 'no-referrer';
         tag.async = true;
         tag.onload = () => resolve();
         tag.onerror = () => reject(new Error(`Failed to load ${path}`));
