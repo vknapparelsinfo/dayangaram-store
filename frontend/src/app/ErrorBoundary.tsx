@@ -1,5 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { captureAppError } from '../lib/monitoring';
 
 interface State {
   hasError: boolean;
@@ -10,6 +11,13 @@ export class ErrorBoundary extends React.Component<{ children: React.ReactNode }
 
   static getDerivedStateFromError(): State {
     return { hasError: true };
+  }
+
+  componentDidCatch(error: Error, info: React.ErrorInfo): void {
+    captureAppError(error, {
+      boundary: 'root',
+      hasComponentStack: Boolean(info.componentStack),
+    });
   }
 
   render() {

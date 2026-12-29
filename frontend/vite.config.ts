@@ -1,8 +1,32 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import { sentryVitePlugin } from '@sentry/vite-plugin';
+
+const sentryAuthToken = process.env.SENTRY_AUTH_TOKEN?.trim();
+const sentryOrg = process.env.SENTRY_ORG?.trim();
+const sentryProject = process.env.SENTRY_PROJECT?.trim();
+const enableSentryUpload = Boolean(sentryAuthToken && sentryOrg && sentryProject);
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [
+    react(),
+    ...(enableSentryUpload
+      ? [
+          sentryVitePlugin({
+            org: sentryOrg,
+            project: sentryProject,
+            authToken: sentryAuthToken,
+            release: {
+              name: process.env.VITE_SENTRY_RELEASE || process.env.GITHUB_SHA || undefined,
+            },
+            sourcemaps: {
+              filesToDeleteAfterUpload: ['./dist/**/*.map'],
+            },
+            telemetry: false,
+          }),
+        ]
+      : []),
+  ],
   css: {
     postcss: {
       plugins: [],
@@ -10,7 +34,9 @@ export default defineConfig({
   },
   build: {
     target: 'es2022',
-    sourcemap: false,
+    // Emit hidden source maps only when private Sentry upload is configured;
+    // filesToDeleteAfterUpload ensures no .map files remain in dist/.
+    sourcemap: enableSentryUpload ? 'hidden' : false,
     rollupOptions: {
       output: {
         manualChunks: {
