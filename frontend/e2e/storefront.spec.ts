@@ -65,8 +65,9 @@ test.describe('Dayangaram Customer E2E Journey & Accessibility', () => {
     await page.getByRole('button', { name: /Simulate Paid/i }).click();
 
     await expect(page).toHaveURL(/\/confirmation\//);
+    await expect(page.getByRole('heading', { name: /Order confirmed/i })).toBeVisible();
     await page.reload();
-    await expect(page.getByRole('heading')).toBeVisible();
+    await expect(page.getByRole('heading', { name: /Order confirmed/i })).toBeVisible();
 
     expect(consoleErrors).toEqual([]);
   });
