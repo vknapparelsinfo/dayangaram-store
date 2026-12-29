@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Volume2, VolumeX } from 'lucide-react';
 import { ASSET_PATHS } from '../../config';
 import { useReducedMotion } from '../../hooks/useStoreQueries';
@@ -25,10 +25,11 @@ export const IntroCanvas: React.FC<{ isHomeRoute: boolean }> = ({ isHomeRoute })
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const rafRef = useRef<number | null>(null);
   const activeRef = useRef(false);
+  const dismissedRef = useRef(false);
   const mutedRef = useRef(false);
   const elapsedRef = useRef(0);
 
-  const stopAudio = () => {
+  const stopAudio = useCallback(() => {
     const a = audioRef.current;
     if (!a) return;
     try {
@@ -37,10 +38,11 @@ export const IntroCanvas: React.FC<{ isHomeRoute: boolean }> = ({ isHomeRoute })
     } catch {
       // ignore
     }
-  };
+  }, []);
 
-  const dismiss = () => {
-    if (done) return;
+  const dismiss = useCallback(() => {
+    if (dismissedRef.current) return;
+    dismissedRef.current = true;
     activeRef.current = false;
     if (rafRef.current !== null) {
       cancelAnimationFrame(rafRef.current);
@@ -59,7 +61,7 @@ export const IntroCanvas: React.FC<{ isHomeRoute: boolean }> = ({ isHomeRoute })
     setTimeout(() => {
       if (!activeRef.current) setVisible(false);
     }, INTRO_MOTION.dismissFadeMs);
-  };
+  }, [setIntroActive, stopAudio]);
 
   // Auto-play full intro on open (new session), or short logo splash on reload
   useEffect(() => {
@@ -70,6 +72,7 @@ export const IntroCanvas: React.FC<{ isHomeRoute: boolean }> = ({ isHomeRoute })
     } catch {
       reloadedInSession = false;
     }
+    dismissedRef.current = false;
     setIsShortIntro(reloadedInSession);
     setVisible(true);
     setDone(false);
@@ -79,6 +82,7 @@ export const IntroCanvas: React.FC<{ isHomeRoute: boolean }> = ({ isHomeRoute })
   // Replay trigger
   useEffect(() => {
     if (replayNonce > 0) {
+      dismissedRef.current = false;
       setIsShortIntro(false);
       setVisible(true);
       setDone(false);
@@ -91,10 +95,10 @@ export const IntroCanvas: React.FC<{ isHomeRoute: boolean }> = ({ isHomeRoute })
     if (!isHomeRoute && activeRef.current) {
       dismiss();
     }
-  }, [isHomeRoute]);
+  }, [isHomeRoute, dismiss]);
 
   useEffect(() => {
-    if (!visible || !canvasRef.current) return;
+    if (!visible || dismissedRef.current || !canvasRef.current) return;
     const canvas = canvasRef.current;
     const ctx = canvas.getContext('2d', { alpha: false });
     if (!ctx) return;
@@ -162,15 +166,24 @@ export const IntroCanvas: React.FC<{ isHomeRoute: boolean }> = ({ isHomeRoute })
       const pct = Math.min(1, Math.max(0, elapsed / activeDuration));
       setProgress(Math.round(pct * 100));
 
-      if (!mutedRef.current && !isShortIntro && elapsed > activeDuration - 0.35) {
+      if (!mutedRef.current && !isShortIntro && elapsed > activeDuration - INTRO_MOTION.audioFadeTailSec) {
         try {
-          audio.volume = Math.max(0, Math.min(1, (activeDuration - elapsed) / 0.35));
+          audio.volume = Math.max(
+            0,
+            Math.min(1, (activeDuration - elapsed) / INTRO_MOTION.audioFadeTailSec)
+          );
         } catch {
           // ignore
         }
       }
 
-      renderFrame(Math.min(elapsed, activeDuration));
+      const timelineT = isShortIntro
+        ? Math.min(elapsed, activeDuration)
+        : Math.min(
+            elapsed * (INTRO_MOTION.rendererTimelineDuration / INTRO_MOTION.fullDuration),
+            INTRO_MOTION.rendererTimelineDuration
+          );
+      renderFrame(timelineT);
       if (elapsed >= activeDuration) {
         dismiss();
         return;
@@ -200,7 +213,7 @@ export const IntroCanvas: React.FC<{ isHomeRoute: boolean }> = ({ isHomeRoute })
       document.removeEventListener('keydown', onKey);
       document.body.classList.remove('vjs-loading');
     };
-  }, [visible, replayNonce, isShortIntro]);
+  }, [visible, replayNonce, isShortIntro, dismiss, stopAudio]);
 
   const toggleSound = () => {
     const audio = audioRef.current;

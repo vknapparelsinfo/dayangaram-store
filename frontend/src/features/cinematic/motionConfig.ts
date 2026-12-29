@@ -1,8 +1,9 @@
 export const INTRO_MOTION = {
-  fullDuration: 8.0,
+  fullDuration: 5.2,
+  rendererTimelineDuration: 8.0,
   shortDuration: 1.8,
-  dismissFadeMs: 480,
-  audioFadeTailSec: 0.35,
+  dismissFadeMs: 420,
+  audioFadeTailSec: 0.45,
   mobileBreakpoint: 860,
   mobileDprCap: 1.5,
   desktopDprCap: 2,
@@ -38,9 +39,15 @@ export const STORY_MOTION = {
     autoRaf: false,
   },
   scrollFollowMs: {
-    coarse: 22,
+    coarse: 34,
     fine: 56,
   },
+  maxScrollRate: {
+    coarse: 2.0,
+    fine: 2.6,
+  },
+  maxFrameDtMs: 100,
+  maxFrameStep: 0.24,
   spinDurationSec: 0.88,
   ratioEpsilon: 0.0005,
 } as const;

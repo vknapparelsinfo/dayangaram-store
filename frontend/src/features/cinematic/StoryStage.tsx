@@ -225,10 +225,21 @@ export const StoryStage: React.FC = () => {
       rafId = 0;
       const travel = Math.max(1, section.offsetHeight - pin.clientHeight);
       const target = reducedMotion ? 0 : DURATION * limit(window.scrollY / travel);
-      const dt = lastTs ? Math.min(40, Math.max(1, now - lastTs)) : 16;
+      const dt = lastTs ? Math.min(STORY_MOTION.maxFrameDtMs, Math.max(1, now - lastTs)) : 16;
       const dist = target - currentT;
-      const follow = 1 - Math.exp(-dt / (isCoarse ? 22 : 56));
-      currentT = lenisRef.current || Math.abs(dist) < 0.001 || Math.abs(dist) > 1.65 ? target : currentT + dist * follow;
+      if (!lastTs || Math.abs(dist) < 0.001) {
+        currentT = target;
+      } else {
+        // Bound playhead velocity on both touch and desktop so aggressive flicks
+        // never teleport past the shaka hand + lightning bridge or Adavadi Gang reveal,
+        // while keeping low-FPS browsers (e.g. mid-range phones / software WebKit) responsive.
+        const follow = 1 - Math.exp(-dt / (isCoarse ? STORY_MOTION.scrollFollowMs.coarse : STORY_MOTION.scrollFollowMs.fine));
+        const rate = isCoarse ? STORY_MOTION.maxScrollRate.coarse : STORY_MOTION.maxScrollRate.fine;
+        const maxStep = Math.min((dt / 1000) * rate, STORY_MOTION.maxFrameStep);
+        const rawStep = lenisRef.current ? dist : dist * follow;
+        const clampedStep = Math.sign(rawStep) * Math.min(Math.abs(rawStep), maxStep);
+        currentT += clampedStep;
+      }
       lastTs = now;
 
       const ch =
