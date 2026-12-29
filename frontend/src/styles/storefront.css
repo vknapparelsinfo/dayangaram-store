@@ -86,7 +86,7 @@ header.solid{padding-block:12px;background:#101011fa}
 .faq h2{font-size:6.2vw}
 details{border-block-end:1px solid #8887}
 summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:1.35rem 0;font-size:1.1rem;font-weight:600}
-summary::-webkit-details-marker{display:none}summary:after{content:"+";font-size:1.5rem;font-weight:400}details[open] summary:after{content:"âˆ’"}
+summary::-webkit-details-marker{display:none}summary:after{content:"+";font-size:1.5rem;font-weight:400}details[open] summary:after{content:"−"}
 details p{margin-top:0}
 .partners{background:white;text-align:center;color:#282828;padding:4rem var(--g)}.partners>div+div{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:5vw;margin-top:2rem}
 .partners img{width:130px;max-width:24vw;height:65px;object-fit:contain}
@@ -775,7 +775,7 @@ main.route-enter{animation:routeFadeIn .36s cubic-bezier(.22,1,.36,1)}
   .detail .big img{transition:transform .26s cubic-bezier(.22,1,.36,1);will-change:transform}
   .detail .big.zooming img{transform:scale(1.85);transition:transform .06s linear}
   .detail .big::after{
-    content:'Hover to inspect Â· Click to enlarge';
+    content:'Hover to inspect · Click to enlarge';
     position:absolute;left:12px;bottom:12px;z-index:2;
     padding:5px 10px;border-radius:999px;pointer-events:none;
     background:rgba(12,12,16,.72);color:#fffaf0;

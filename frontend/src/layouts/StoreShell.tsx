@@ -36,6 +36,8 @@ export const StoreShell: React.FC = () => {
   }, [bagCount]);
   const isHome = location.pathname === '/';
   const hideReturnBar =
+    location.pathname.startsWith('/products') ||
+    location.pathname.startsWith('/cart') ||
     location.pathname.startsWith('/checkout') ||
     location.pathname.startsWith('/payment') ||
     location.pathname.startsWith('/waiting-room');
@@ -146,8 +148,13 @@ export const StoreShell: React.FC = () => {
       >
         <span className="rb-tag">Welcome back</span>
         {RETURN_BAR_LINKS.map((item) => (
-          <Link key={item.to} to={item.to}>
-            {item.label}
+          <Link
+            key={item.to}
+            to={item.to}
+            className={item.mobileKeep ? undefined : 'rb-desk-only'}
+          >
+            <span className="rb-label-desk">{item.label}</span>
+            <span className="rb-label-mob">{item.mobileLabel}</span>
           </Link>
         ))}
         <button
@@ -159,7 +166,8 @@ export const StoreShell: React.FC = () => {
             triggerReplayIntro();
           }}
         >
-          Replay Intro
+          <span className="rb-label-desk">Replay Intro</span>
+          <span className="rb-label-mob">Replay</span>
         </button>
         <button
           type="button"

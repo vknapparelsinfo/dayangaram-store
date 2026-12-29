@@ -28,7 +28,7 @@ export const CollectionSection: React.FC = () => {
 
   return (
     <section id="shop" className="pad paper">
-      <div className="line">
+      <div className="line dg-drop-head">
         <h2>The drop</h2>
         <span className="meta">
           {phaseLabel}

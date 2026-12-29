@@ -383,15 +383,8 @@ export function useProductCardHoverZoom(): void {
     const fine = window.matchMedia('(hover: hover) and (pointer: fine)');
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
     let activeCard: Element | null = null;
-    let activeZoom: Element | null = null;
 
     const clearHover = () => {
-      if (activeZoom) {
-        activeZoom.classList.remove('zooming');
-        const zi = activeZoom.querySelector('img');
-        if (zi) zi.style.transformOrigin = '';
-        activeZoom = null;
-      }
       if (activeCard) {
         activeCard.classList.remove('tilting');
         const bx = activeCard.querySelector<HTMLElement>('.productImg');
@@ -404,24 +397,6 @@ export function useProductCardHoverZoom(): void {
       if (e.pointerType === 'touch' || !fine.matches || reduced.matches) return;
       if (document.body.classList.contains('vjs-loading')) return;
       const target = e.target as HTMLElement | null;
-
-      const big = target?.closest?.('.detail .big') ?? null;
-      if (big) {
-        const img = big.querySelector('img');
-        if (img) {
-          const r = big.getBoundingClientRect();
-          const px = Math.max(0, Math.min(100, ((e.clientX - r.left) / r.width) * 100));
-          const py = Math.max(0, Math.min(100, ((e.clientY - r.top) / r.height) * 100));
-          img.style.transformOrigin = `${px.toFixed(1)}% ${py.toFixed(1)}%`;
-          big.classList.add('zooming');
-          activeZoom = big;
-        }
-      } else if (activeZoom) {
-        activeZoom.classList.remove('zooming');
-        const zi = activeZoom.querySelector('img');
-        if (zi) zi.style.transformOrigin = '';
-        activeZoom = null;
-      }
 
       const card = target?.closest?.('.product') ?? null;
       if (card !== activeCard && activeCard) {

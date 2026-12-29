@@ -35,10 +35,10 @@ export const FOOTER_NAV = [
 ] as const;
 
 export const RETURN_BAR_LINKS = [
-  { to: ROUTES.drop, label: 'Shop Drop' },
-  { to: ROUTES.product('limited-edition'), label: 'Limited Tee' },
-  { to: ROUTES.track, label: 'Track Order' },
-  { to: ROUTES.verify(), label: 'Verify Tee' },
+  { to: ROUTES.drop, label: 'Shop Drop', mobileLabel: 'Shop', mobileKeep: true },
+  { to: ROUTES.product('limited-edition'), label: 'Limited Tee', mobileLabel: 'Limited', mobileKeep: false },
+  { to: ROUTES.track, label: 'Track Order', mobileLabel: 'Track', mobileKeep: false },
+  { to: ROUTES.verify(), label: 'Verify Tee', mobileLabel: 'Verify', mobileKeep: false },
 ] as const;
 
 export const POLICY_NAV = [

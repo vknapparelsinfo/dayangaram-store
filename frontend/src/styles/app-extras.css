@@ -102,17 +102,15 @@ header:not(.solid) .brand {
 }
 
 .dg-img-reveal {
-  animation: dgImgReveal 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: dgImgReveal 0.34s cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 @keyframes dgImgReveal {
   from {
     opacity: 0.35;
-    transform: scale(0.985);
   }
   to {
     opacity: 1;
-    transform: scale(1);
   }
 }
 
@@ -807,8 +805,8 @@ footer.dg-peek-footer::before {
 
 .dg-view-caption {
   position: absolute;
-  left: 12px;
-  bottom: 12px;
+  left: 16px;
+  top: 16px;
   z-index: 3;
   padding: 0.28rem 0.62rem;
   border-radius: 999px;
@@ -819,6 +817,23 @@ footer.dg-peek-footer::before {
   letter-spacing: 0.06em;
   text-transform: uppercase;
   pointer-events: none;
+}
+
+/* Keep Limited Edition close-up framing both signature and No. 0001 patch, and zooming in further on hover */
+[data-route="limited"] .big.view1 img,
+[data-route="limited"] .thumb:nth-child(2) img {
+  transform-origin: 72% 96%;
+  transform: scale(2.65);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  [data-route="limited"] .big.view1.zooming img {
+    transform: scale(3.4);
+  }
+
+  .detail .big.view2.zooming img {
+    transform: scale(2.8);
+  }
 }
 
 .cta:not(:disabled),
@@ -925,5 +940,57 @@ body.dg-return-bar-open .lead .scrollcue {
 @media (max-width: 900px) {
   .pin:has(.lead.is-active) .chapterWhisper {
     display: none;
+  }
+}
+
+/* Compact mobile returnBar: show concise non-clipping controls and zero overlap with 01/02/03 nav */
+.rb-label-mob {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  #returnBar .rb-desk-only,
+  #returnBar .rb-label-desk {
+    display: none;
+  }
+
+  #returnBar .rb-label-mob {
+    display: inline;
+  }
+
+  body.dg-home-hero #returnBar {
+    left: 10px;
+    max-width: calc(100vw - 154px);
+    padding: 4px 4px 4px 6px;
+    gap: 4px;
+    overflow: visible;
+  }
+
+  body.dg-home-hero #returnBar a,
+  body.dg-home-hero #returnBar button.rb-btn {
+    padding: 5px 10px;
+    font-size: 11px;
+    min-height: 32px;
+  }
+
+  body.dg-return-bar-open #shop.pad {
+    padding-bottom: max(92px, calc(76px + env(safe-area-inset-bottom, 0px)));
+  }
+}
+
+/* Prevent mobile stock timestamp from wrapping into 5 narrow vertical lines */
+@media (max-width: 760px) {
+  #shop .dg-drop-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.35rem;
+  }
+
+  #shop .dg-drop-head .meta {
+    max-width: none;
+    text-align: left;
+    font-size: 0.78rem;
+    line-height: 1.4;
+    white-space: normal;
   }
 }
