@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ShoppingBag } from 'lucide-react';
 import { Button, ButtonLink } from '../../components/ui/Button';
+import { EmptyDropCatalog } from '../../components/ui/EmptyDropCatalog';
 import { ProductGallery } from '../../components/ui/ProductGallery';
 import { AlertBanner, Skeleton } from '../../components/ui/StatusBanner';
 import { DEFAULT_PRODUCTS, SIZES, formatMoney } from '../../config';
@@ -19,9 +20,9 @@ const SLUG_MAP: Record<string, ProductSlug> = {
 };
 
 export const ProductDetailPage: React.FC = () => {
-  const { slug = 'fan-tee' } = useParams();
+  const { slug = '' } = useParams();
   const navigate = useNavigate();
-  const resolvedSlug: ProductSlug = SLUG_MAP[slug] ?? 'fan-tee';
+  const resolvedSlug: ProductSlug | null = SLUG_MAP[slug] ?? null;
 
   const { data: settings } = usePublicSettings();
   const { data: stock, isLoading: stockLoading } = usePublicStock();
@@ -44,10 +45,11 @@ export const ProductDetailPage: React.FC = () => {
   }, [resolvedSlug]);
 
   const products = settings?.products ?? DEFAULT_PRODUCTS;
-  const item = products[resolvedSlug];
-  const prodStock = stock?.products[resolvedSlug];
+  const activeSlug: ProductSlug = resolvedSlug ?? 'fan-tee';
+  const item = products[activeSlug];
+  const prodStock = stock?.products[activeSlug];
   const phase = stock?.phase ?? 'OPEN';
-  const isLimited = resolvedSlug === 'limited-edition';
+  const isLimited = activeSlug === 'limited-edition';
 
   const purchaseDisabledReason =
     phase === 'COMING_SOON'
@@ -61,40 +63,77 @@ export const ProductDetailPage: React.FC = () => {
       : null;
 
   const brandName = settings?.brandName ?? 'Dayangaram';
+  const gstPercent = settings?.gstPercent ?? 5;
   const productImage = item.images[0] ?? '/assets/poster.webp';
   const productAvailability = prodStock?.soldOut
     ? 'https://schema.org/OutOfStock'
     : 'https://schema.org/PreOrder';
 
   const productJsonLd = useMemo(
-    () => ({
-      '@context': 'https://schema.org',
-      '@type': 'Product',
-      name: `${brandName} ${item.name}`,
-      description: item.description,
-      image: productImage,
-      brand: {
-        '@type': 'Brand',
-        name: brandName,
-      },
-      offers: {
-        '@type': 'Offer',
-        priceCurrency: 'INR',
-        price: (item.pricePaise / 100).toFixed(2),
-        availability: productAvailability,
-      },
-    }),
-    [brandName, item.description, item.name, item.pricePaise, productAvailability, productImage]
+    () =>
+      resolvedSlug
+        ? {
+            '@context': 'https://schema.org',
+            '@type': 'Product',
+            name: `${brandName} ${item.name}`,
+            description: item.description,
+            image: productImage,
+            brand: {
+              '@type': 'Brand',
+              name: brandName,
+            },
+            offers: {
+              '@type': 'Offer',
+              priceCurrency: 'INR',
+              price: (item.pricePaise / 100).toFixed(2),
+              availability: productAvailability,
+            },
+          }
+        : undefined,
+    [
+      brandName,
+      item.description,
+      item.name,
+      item.pricePaise,
+      productAvailability,
+      productImage,
+      resolvedSlug,
+    ]
   );
 
   usePageMeta({
-    title: `${item.name} — ${brandName}`,
-    description: item.description,
-    image: productImage,
-    path: ROUTES.product(resolvedSlug),
-    type: 'product',
+    title: resolvedSlug ? `${item.name} — ${brandName}` : `Product not found — ${brandName}`,
+    description: resolvedSlug
+      ? item.description
+      : 'We could not find that product. Browse the official Dayangaram Fan Tee and Limited Edition tee.',
+    image: resolvedSlug ? productImage : '/assets/poster.webp',
+    path: resolvedSlug ? ROUTES.product(resolvedSlug) : `/products/${encodeURIComponent(slug)}`,
+    type: resolvedSlug ? 'product' : 'website',
     jsonLd: productJsonLd,
   });
+
+  if (!resolvedSlug) {
+    return (
+      <section className="page paper">
+        <div className="content">
+          <h1>Product not found</h1>
+          <p>
+            We couldn’t find a tee matching <code>{slug}</code>. Choose one of the official
+            Dayangaram editions below:
+          </p>
+          <EmptyDropCatalog />
+          <div className="buyActions" style={{ marginTop: '1.25rem' }}>
+            <ButtonLink variant="dark" to={ROUTES.drop}>
+              Back to the drop
+            </ButtonLink>
+            <ButtonLink variant="outline" to={ROUTES.home}>
+              Home
+            </ButtonLink>
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   const handleAdd = (goCheckout: boolean) => {
     if (purchaseDisabledReason) {
@@ -192,6 +231,9 @@ export const ProductDetailPage: React.FC = () => {
 
         <div className="line">
           <b>Choose size</b>
+          <span className="meta" aria-live="polite">
+            {selectedSize ? `Selected: ${selectedSize}` : 'Select a size'}
+          </span>
         </div>
         <div className="sizes">
           {SIZES.map((s) => (
@@ -266,7 +308,26 @@ export const ProductDetailPage: React.FC = () => {
           </div>
         )}
 
-        <p className="note">Free India delivery · Prepaid via Razorpay · Sold by Tresora</p>
+        <ul className="dg-trust-list" aria-label="Order and seller details">
+          <li>
+            <strong>Pre-booking:</strong> Printed after bookings close and shipped together once
+            packed.
+          </li>
+          <li>
+            <strong>Delivery:</strong> Free tracked delivery across India (prepaid only; no COD).
+          </li>
+          <li>
+            <strong>Seller &amp; GST:</strong> {gstPercent}% GST included · Sold by Tresora ·
+            Fulfilled by VKN Apparels.
+          </li>
+          <li>
+            <strong>Exchange:</strong> Damaged or misprinted tees are eligible for exchange in the
+            same size.
+          </li>
+          <li>
+            <strong>Payments:</strong> Secure prepaid checkout via Razorpay, verified server-side.
+          </li>
+        </ul>
       </div>
     </section>
   );

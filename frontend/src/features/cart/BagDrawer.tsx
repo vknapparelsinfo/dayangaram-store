@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { ShoppingBag, X } from 'lucide-react';
 import { ButtonLink } from '../../components/ui/Button';
+import { EmptyDropCatalog } from '../../components/ui/EmptyDropCatalog';
 import { EmptyState } from '../../components/ui/StatusBanner';
 import { DEFAULT_PRODUCTS, formatMoney } from '../../config';
 import { ROUTES } from '../../config/navigation';
@@ -75,9 +76,12 @@ export const BagDrawer: React.FC = () => {
           icon={<ShoppingBag size={40} strokeWidth={1.5} aria-hidden="true" />}
           message="Your bag is empty."
           action={
-            <ButtonLink variant="dark" wide to={ROUTES.drop} onClick={() => setBagOpen(false)}>
-              Shop the drop
-            </ButtonLink>
+            <>
+              <EmptyDropCatalog compact onNavigate={() => setBagOpen(false)} />
+              <ButtonLink variant="dark" wide to={ROUTES.drop} onClick={() => setBagOpen(false)}>
+                Shop the drop
+              </ButtonLink>
+            </>
           }
         />
       ) : (

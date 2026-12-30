@@ -1,5 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { EmptyDropCatalog } from '../../components/ui/EmptyDropCatalog';
 import { DEFAULT_PRODUCTS, formatMoney } from '../../config';
 import { usePublicSettings, usePublicStock } from '../../hooks/useStoreQueries';
 import { useCartStore } from './cartStore';
@@ -26,12 +27,13 @@ export const CartPage: React.FC = () => {
       <div className="content">
         <h1>Your bag</h1>
         {lines.length === 0 ? (
-          <>
+          <div className="dg-empty-page">
             <p>Your bag is empty.</p>
-            <Link to="/drop" className="cta dark">
+            <EmptyDropCatalog />
+            <Link to="/drop" className="cta dark" style={{ marginTop: '1rem' }}>
               Shop the drop
             </Link>
-          </>
+          </div>
         ) : (
           <>
             {lines.map((line, i) => {

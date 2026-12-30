@@ -5,6 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { api } from '../../api';
 import { ApiRequestError } from '../../api/client';
 import { Button, ButtonLink } from '../../components/ui/Button';
+import { EmptyDropCatalog } from '../../components/ui/EmptyDropCatalog';
 import { FormField } from '../../components/ui/FormField';
 import { AlertBanner } from '../../components/ui/StatusBanner';
 import { DEFAULT_PRODUCTS, formatIstDateTime, formatMoney } from '../../config';
@@ -129,8 +130,11 @@ export const CheckoutPage: React.FC = () => {
               ? 'Pre-booking is closed.'
               : phase === 'ALL_SOLD_OUT'
               ? 'All items are currently sold out.'
-              : 'Your bag is empty.'}
+              : 'Your bag is empty. Pick a tee to continue to checkout:'}
           </p>
+          {!lines.length && phase !== 'CLOSED' && phase !== 'ALL_SOLD_OUT' && (
+            <EmptyDropCatalog />
+          )}
           <ButtonLink variant="dark" to={ROUTES.drop}>
             The drop
           </ButtonLink>

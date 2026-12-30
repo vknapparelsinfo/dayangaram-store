@@ -5,6 +5,8 @@ import { ModalDialog } from '../components/ModalDialog';
 import { StaffAuthPages } from './helper-auth-exports';
 import { WaitingRoomPage } from '../features/checkout/WaitingRoomPage';
 import { PaymentPage } from '../features/checkout/PaymentPage';
+import { ProductDetailPage } from '../features/catalog/ProductDetailPage';
+import { CartPage } from '../features/cart/CartPage';
 import { useStaffAuthStore } from '../features/auth/authStore';
 import { useCartStore } from '../features/cart/cartStore';
 import { renderWithProviders } from './testUtils';
@@ -67,5 +69,28 @@ describe('Remaining pages, auth, modal, and error boundary', () => {
     await waitFor(() => {
       expect(screen.getByRole('heading', { name: 'Payment' })).toBeInTheDocument();
     });
+  });
+
+  it('renders Product not found for unknown product slugs with both tee links', () => {
+    renderWithProviders(<ProductDetailPage />, {
+      route: '/products/nonexistent-tee',
+      path: '/products/:slug',
+    });
+    expect(screen.getByRole('heading', { name: /Product not found/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Fan Tee/i })).toHaveAttribute('href', '/products/fan-tee');
+    expect(screen.getByRole('link', { name: /Limited Edition/i })).toHaveAttribute(
+      'href',
+      '/products/limited-edition'
+    );
+  });
+
+  it('renders dual-product recommendations on empty CartPage', () => {
+    renderWithProviders(<CartPage />, { route: '/cart' });
+    expect(screen.getByText(/Your bag is empty/i)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Fan Tee/i })).toHaveAttribute('href', '/products/fan-tee');
+    expect(screen.getByRole('link', { name: /Limited Edition/i })).toHaveAttribute(
+      'href',
+      '/products/limited-edition'
+    );
   });
 });
