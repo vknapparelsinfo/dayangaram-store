@@ -8,12 +8,13 @@ import { Button, ButtonLink } from '../../components/ui/Button';
 import { EmptyDropCatalog } from '../../components/ui/EmptyDropCatalog';
 import { FormField } from '../../components/ui/FormField';
 import { AlertBanner } from '../../components/ui/StatusBanner';
-import { DEFAULT_PRODUCTS, formatIstDateTime, formatMoney } from '../../config';
+import { DEFAULT_PRODUCTS, ENV, formatIstDateTime, formatMoney } from '../../config';
 import { ROUTES } from '../../config/navigation';
 import { usePublicSettings, usePublicStock } from '../../hooks/useStoreQueries';
 import type { Quote } from '../../types/domain';
 import { useCartStore } from '../cart/cartStore';
 import { checkoutSchema, type CheckoutFormValues } from './checkoutSchema';
+import { TurnstileWidget } from './TurnstileWidget';
 
 export const CheckoutPage: React.FC = () => {
   const navigate = useNavigate();
@@ -30,6 +31,9 @@ export const CheckoutPage: React.FC = () => {
   const [quoteExpired, setQuoteExpired] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState(
+    ENV.apiMode === 'mock' ? 'mock-turnstile-token' : ''
+  );
 
   const linesKey = useMemo(
     () => lines.map((l) => `${l.productId}:${l.size}:${l.quantity}`).join('|'),
@@ -153,6 +157,10 @@ export const CheckoutPage: React.FC = () => {
 
   const onSubmit = async (values: CheckoutFormValues) => {
     if (submitting || !quote) return;
+    if (ENV.apiMode === 'live' && !turnstileToken) {
+      setSubmitError('Please complete the security check before continuing to payment.');
+      return;
+    }
     setSubmitting(true);
     setSubmitError(null);
     try {
@@ -160,7 +168,7 @@ export const CheckoutPage: React.FC = () => {
         quoteId: quote.quoteId,
         delivery: values,
         admissionPass: admissionPass ?? undefined,
-        turnstileToken: 'turnstile-verified-token',
+        turnstileToken,
         idempotencyKey,
       });
       setOrderAccessProof(res.orderId, res.orderAccessProof);
@@ -276,6 +284,8 @@ export const CheckoutPage: React.FC = () => {
               error={errors.pin?.message}
             />
 
+            <TurnstileWidget onToken={setTurnstileToken} />
+
             {submitError && (
               <div id="error" role="alert">
                 {submitError}
@@ -286,7 +296,7 @@ export const CheckoutPage: React.FC = () => {
               type="submit"
               variant="dark"
               wide
-              disabled={submitting || !quote || quoteExpired}
+              disabled={submitting || !quote || quoteExpired || (ENV.apiMode === 'live' && !turnstileToken)}
             >
               {submitting ? 'Reserving stock…' : quoteExpired ? 'Refresh quote to continue' : 'Continue to payment'}
             </Button>

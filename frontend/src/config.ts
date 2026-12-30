@@ -1,11 +1,20 @@
 import type { ProductMeta, ProductSlug, SizeCode } from './types/domain';
 
-const rawApiMode = import.meta.env.VITE_API_MODE as 'mock' | 'live' | undefined;
 const rawApiOrigin = ((import.meta.env.VITE_API_ORIGIN as string | undefined) ?? '').trim();
 
+const resolvedApiMode: 'mock' | 'live' =
+  import.meta.env.VITE_API_MODE === 'live'
+    ? 'live'
+    : import.meta.env.VITE_API_MODE === 'mock'
+    ? 'mock'
+    : import.meta.env.DEV
+    ? 'mock'
+    : 'live';
+
 export const ENV = {
-  apiMode: rawApiMode ?? 'mock',
-  apiModeExplicit: rawApiMode === 'mock' || rawApiMode === 'live',
+  apiMode: resolvedApiMode,
+  apiModeExplicit:
+    import.meta.env.VITE_API_MODE === 'mock' || import.meta.env.VITE_API_MODE === 'live',
   apiOrigin: rawApiOrigin,
   supabaseUrl: (import.meta.env.VITE_SUPABASE_URL as string | undefined) ?? '',
   supabaseAnonKey: (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined) ?? '',

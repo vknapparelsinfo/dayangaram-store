@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../../api';
+import { ENV } from '../../config';
 import { useCartStore } from '../cart/cartStore';
+import { TurnstileWidget } from './TurnstileWidget';
 
 export const WaitingRoomPage: React.FC = () => {
   const navigate = useNavigate();
@@ -11,11 +13,15 @@ export const WaitingRoomPage: React.FC = () => {
   const [position, setPosition] = useState<number | null>(null);
   const [status, setStatus] = useState<'joining' | 'waiting' | 'admitted' | 'expired' | 'error'>('joining');
   const [retrySeconds, setRetrySeconds] = useState(2);
+  const [turnstileToken, setTurnstileToken] = useState(
+    ENV.apiMode === 'mock' ? 'mock-turnstile-token' : ''
+  );
 
   useEffect(() => {
+    if (ENV.apiMode === 'live' && !turnstileToken) return;
     let active = true;
     api
-      .joinQueue('turnstile-verified-token')
+      .joinQueue(ENV.apiMode === 'mock' ? 'mock-turnstile-token' : turnstileToken)
       .then((res) => {
         if (!active) return;
         if (res.admitted && res.admissionPass) {
@@ -36,7 +42,7 @@ export const WaitingRoomPage: React.FC = () => {
     return () => {
       active = false;
     };
-  }, [navigate, setAdmissionPass]);
+  }, [navigate, setAdmissionPass, turnstileToken]);
 
   useEffect(() => {
     if (status !== 'waiting' || !ticket) return;
@@ -62,7 +68,14 @@ export const WaitingRoomPage: React.FC = () => {
     <section className="page paper">
       <div className="content">
         <h1>Waiting room</h1>
-        {status === 'joining' && <p>Joining queue…</p>}
+        <TurnstileWidget onToken={setTurnstileToken} />
+        {status === 'joining' && (
+          <p>
+            {ENV.apiMode === 'live' && !turnstileToken
+              ? 'Complete the security check above to join the queue.'
+              : 'Joining queue…'}
+          </p>
+        )}
         {status === 'waiting' && (
           <>
             <p>High demand · Your server-assigned place in line</p>

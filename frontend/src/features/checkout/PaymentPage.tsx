@@ -11,6 +11,28 @@ declare global {
   }
 }
 
+const RAZORPAY_SDK_URL = 'https://checkout.razorpay.com/v1/checkout.js';
+let razorpayLoadPromise: Promise<void> | null = null;
+
+function loadRazorpaySdk(): Promise<void> {
+  if (typeof window === 'undefined') return Promise.reject(new Error('No window'));
+  if (window.Razorpay) return Promise.resolve();
+  if (!razorpayLoadPromise) {
+    razorpayLoadPromise = new Promise<void>((resolve, reject) => {
+      const tag = document.createElement('script');
+      tag.src = RAZORPAY_SDK_URL;
+      tag.async = true;
+      tag.onload = () => resolve();
+      tag.onerror = () => {
+        razorpayLoadPromise = null;
+        reject(new Error('Unable to load Razorpay Checkout. Check your connection and retry.'));
+      };
+      document.head.appendChild(tag);
+    });
+  }
+  return razorpayLoadPromise;
+}
+
 export const PaymentPage: React.FC = () => {
   const { orderId = '' } = useParams();
   const navigate = useNavigate();
@@ -24,6 +46,7 @@ export const PaymentPage: React.FC = () => {
   const [message, setMessage] = useState<string>('Complete your payment within the 5-minute stock hold.');
   const [retryEligible, setRetryEligible] = useState(true);
   const [polling, setPolling] = useState(false);
+  const [openingCheckout, setOpeningCheckout] = useState(false);
 
   const checkStatus = useCallback(async () => {
     setPolling(true);
@@ -51,29 +74,54 @@ export const PaymentPage: React.FC = () => {
     return () => clearInterval(interval);
   }, [paymentState, checkStatus]);
 
-  const openRazorpay = () => {
-    if (ENV.apiMode === 'live' && window.Razorpay && orderInit) {
+  const openRazorpay = async () => {
+    if (ENV.apiMode !== 'live') {
+      setMessage('Select a sandbox outcome below to verify server-confirmed payment handling.');
+      return;
+    }
+    if (!orderInit) {
+      setMessage('Payment session details are unavailable after refresh. Check payment status or restart from your bag.');
+      return;
+    }
+    const key = orderInit.razorpayKeyId || ENV.razorpayKeyId;
+    if (!key) {
+      setMessage('Payment gateway key is not configured. Please contact support.');
+      return;
+    }
+    setOpeningCheckout(true);
+    try {
+      await loadRazorpaySdk();
+      if (!window.Razorpay) {
+        throw new Error('Payment checkout failed to initialize. Please retry.');
+      }
       const rzp = new window.Razorpay({
-        key: orderInit.razorpayKeyId || ENV.razorpayKeyId,
+        key,
         amount: orderInit.amount.amountPaise,
         currency: 'INR',
         name: 'Dayangaram · Tresora',
         description: `Order ${orderId}`,
         order_id: orderInit.razorpayOrderId,
+        // Never treat client callback as proof of payment — always verify with server.
         handler: () => {
           setPaymentState('verifying');
           setMessage('Verifying payment with server…');
+          void checkStatus();
         },
         modal: {
           ondismiss: () => {
+            setMessage('Payment window closed. Checking the latest status with our server…');
             void checkStatus();
           },
         },
       });
       rzp.open();
-      return;
+    } catch (err) {
+      setMessage(
+        err instanceof Error ? err.message : 'Unable to open Razorpay Checkout. Please retry.'
+      );
+    } finally {
+      setOpeningCheckout(false);
     }
-    setMessage('Select a sandbox outcome below to verify server-confirmed payment handling.');
   };
 
   const handleMockOutcome = async (outcome: 'paid' | 'failed' | 'late_refund') => {
@@ -114,8 +162,13 @@ export const PaymentPage: React.FC = () => {
 
         <div className="buyActions" style={{ marginTop: '1.25rem' }}>
           {retryEligible && (
-            <button type="button" className="cta dark" onClick={openRazorpay}>
-              Pay with Razorpay
+            <button
+              type="button"
+              className="cta dark"
+              onClick={() => void openRazorpay()}
+              disabled={openingCheckout}
+            >
+              {openingCheckout ? 'Opening checkout…' : 'Pay with Razorpay'}
             </button>
           )}
           <button type="button" className="cta outline" onClick={checkStatus} disabled={polling}>
