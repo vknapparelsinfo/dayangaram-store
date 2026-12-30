@@ -1,0 +1,13 @@
+User-agent: *
+Allow: /
+Disallow: /staff
+Disallow: /checkout
+Disallow: /payment
+Disallow: /confirmation
+Disallow: /orders
+Disallow: /waiting-room
+Disallow: /cart
+Disallow: /preview
+
+# Replace with the verified production HTTPS origin at deployment time:
+# Sitemap: https://<your-production-domain>/sitemap.xml

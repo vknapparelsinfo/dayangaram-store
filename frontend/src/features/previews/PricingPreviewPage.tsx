@@ -64,6 +64,7 @@ export const PricingPreviewPage: React.FC = () => {
       'Isolated preview concept comparing the Dayangaram Fan Tee and numbered Limited Edition tee as retro cinema tickets.',
     path: '/preview/pricing',
     type: 'website',
+    noIndex: true,
   });
 
   const products = settings?.products ?? DEFAULT_PRODUCTS;

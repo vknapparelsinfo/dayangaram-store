@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../../api';
 import { ENV, formatIstDateTime, formatMoney } from '../../config';
+import { usePageMeta } from '../../hooks/usePageMeta';
 import type { OrderDetailResponse } from '../../types/domain';
 import { useCartStore } from '../cart/cartStore';
 
@@ -109,6 +110,12 @@ const OrderSummaryCard: React.FC<{ order: OrderDetailResponse }> = ({ order }) =
 
 export const ConfirmationPage: React.FC = () => {
   const { orderId = '' } = useParams();
+  usePageMeta({
+    title: 'Order Confirmation — Dayangaram',
+    description: 'Your Dayangaram pre-booking order confirmation.',
+    path: `/confirmation/${encodeURIComponent(orderId)}`,
+    noIndex: true,
+  });
   const accessProof = useCartStore((s) => s.orderAccessProofs[orderId] ?? '');
   const [order, setOrder] = useState<OrderDetailResponse | null>(null);
   const [status, setStatus] = useState<'loading' | 'confirmed' | 'pending' | 'unavailable'>('loading');
@@ -284,6 +291,12 @@ export const TrackOrderPage: React.FC = () => {
 
 export const OrderDetailPage: React.FC = () => {
   const { orderId = '' } = useParams();
+  usePageMeta({
+    title: 'Order Status — Dayangaram',
+    description: 'Track the status of your Dayangaram pre-booking order.',
+    path: `/orders/${encodeURIComponent(orderId)}`,
+    noIndex: true,
+  });
   const accessProof = useCartStore((s) => s.orderAccessProofs[orderId] ?? '');
   const [order, setOrder] = useState<OrderDetailResponse | null>(null);
   const [error, setError] = useState<string | null>(null);

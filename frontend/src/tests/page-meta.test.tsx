@@ -52,4 +52,27 @@ describe('usePageMeta', () => {
     unmount();
     expect(document.getElementById('dg-jsonld')).toBeNull();
   });
+
+  it('sets noindex robots tag and resolves relative JSON-LD image URLs', () => {
+    render(
+      <MetaHarness
+        title="Checkout — Dayangaram"
+        description="Private checkout flow."
+        image="/assets/fan.webp"
+        path="/checkout"
+        noIndex
+        jsonLd={{
+          '@context': 'https://schema.org',
+          '@type': 'Product',
+          name: 'Fan Tee',
+          image: '/assets/fan.webp',
+        }}
+      />
+    );
+    expect(document.head.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe(
+      'noindex, nofollow'
+    );
+    const ld = JSON.parse(document.getElementById('dg-jsonld')?.textContent ?? '{}');
+    expect(ld.image).toMatch(/^https?:\/\/.+\/assets\/fan\.webp$/);
+  });
 });

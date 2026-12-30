@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { EmptyDropCatalog } from '../../components/ui/EmptyDropCatalog';
 import { DEFAULT_PRODUCTS, formatMoney } from '../../config';
 import { usePublicSettings, usePublicStock } from '../../hooks/useStoreQueries';
+import { usePageMeta } from '../../hooks/usePageMeta';
 import { useCartStore } from './cartStore';
 
 export const CartPage: React.FC = () => {
@@ -13,6 +14,13 @@ export const CartPage: React.FC = () => {
 
   const { data: settings } = usePublicSettings();
   const { data: stock } = usePublicStock();
+
+  usePageMeta({
+    title: 'Your Bag — Dayangaram',
+    description: 'Review your selected Dayangaram tees before checkout.',
+    path: '/cart',
+    noIndex: true,
+  });
 
   const products = settings?.products ?? DEFAULT_PRODUCTS;
   const gstPercent = settings?.gstPercent ?? 5;

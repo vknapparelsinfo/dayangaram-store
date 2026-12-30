@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../../api';
 import { ENV, formatIstDateTime, formatMoney } from '../../config';
+import { usePageMeta } from '../../hooks/usePageMeta';
 import type { CreateOrderResponse, PaymentState } from '../../types/domain';
 import { useCartStore } from '../cart/cartStore';
 
@@ -38,6 +39,13 @@ export const PaymentPage: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const orderInit = (location.state as { orderInit?: CreateOrderResponse } | null)?.orderInit;
+
+  usePageMeta({
+    title: 'Payment — Dayangaram',
+    description: 'Complete your prepaid Dayangaram order payment.',
+    path: `/payment/${encodeURIComponent(orderId)}`,
+    noIndex: true,
+  });
 
   const clearCart = useCartStore((s) => s.clearCart);
   const accessProof = useCartStore((s) => s.orderAccessProofs[orderId] ?? orderInit?.orderAccessProof ?? '');

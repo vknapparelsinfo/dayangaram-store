@@ -86,6 +86,7 @@ export const MenuPreviewPage: React.FC = () => {
     description: 'Isolated preview concept for the Dayangaram full-screen cinematic navigation menu.',
     path: '/preview/menu',
     type: 'website',
+    noIndex: true,
   });
 
   useEffect(() => {

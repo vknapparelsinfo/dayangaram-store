@@ -6,6 +6,7 @@ export interface PageMetaOptions {
   image?: string;
   path?: string;
   type?: 'website' | 'product';
+  noIndex?: boolean;
   jsonLd?: Record<string, unknown>;
 }
 
@@ -26,15 +27,28 @@ export function usePageMeta({
   image = '/assets/poster.webp',
   path,
   type = 'website',
+  noIndex = false,
   jsonLd,
 }: PageMetaOptions) {
   useEffect(() => {
     document.title = title;
-    const origin = typeof window !== 'undefined' ? window.location.origin : '';
+    const configuredSiteOrigin = ((import.meta.env.VITE_SITE_ORIGIN as string | undefined) ?? '')
+      .trim()
+      .replace(/\/+$/, '');
+    const origin =
+      configuredSiteOrigin || (typeof window !== 'undefined' ? window.location.origin : '');
     const absImage = image.startsWith('http') ? image : `${origin}${image}`;
-    const canonicalUrl = path ? `${origin}${path}` : typeof window !== 'undefined' ? window.location.href : '';
+    const canonicalUrl = path
+      ? `${origin}${path}`
+      : typeof window !== 'undefined'
+      ? window.location.href
+      : '';
 
     upsertMeta('meta[name="description"]', { name: 'description', content: description });
+    upsertMeta('meta[name="robots"]', {
+      name: 'robots',
+      content: noIndex ? 'noindex, nofollow' : 'index, follow',
+    });
     upsertMeta('meta[property="og:type"]', { property: 'og:type', content: type });
     upsertMeta('meta[property="og:title"]', { property: 'og:title', content: title });
     upsertMeta('meta[property="og:description"]', { property: 'og:description', content: description });
@@ -55,16 +69,21 @@ export function usePageMeta({
     upsertMeta('meta[name="twitter:description"]', { name: 'twitter:description', content: description });
     upsertMeta('meta[name="twitter:image"]', { name: 'twitter:image', content: absImage });
 
+    const normalizedJsonLd =
+      jsonLd && typeof jsonLd.image === 'string' && !jsonLd.image.startsWith('http')
+        ? { ...jsonLd, image: `${origin}${jsonLd.image}` }
+        : jsonLd;
+
     const ldId = 'dg-jsonld';
     let scriptEl = document.getElementById(ldId) as HTMLScriptElement | null;
-    if (jsonLd) {
+    if (normalizedJsonLd) {
       if (!scriptEl) {
         scriptEl = document.createElement('script');
         scriptEl.id = ldId;
         scriptEl.type = 'application/ld+json';
         document.head.appendChild(scriptEl);
       }
-      scriptEl.textContent = JSON.stringify(jsonLd);
+      scriptEl.textContent = JSON.stringify(normalizedJsonLd);
     } else if (scriptEl) {
       scriptEl.remove();
     }
@@ -73,5 +92,5 @@ export function usePageMeta({
       const existing = document.getElementById(ldId);
       if (existing && jsonLd) existing.remove();
     };
-  }, [title, description, image, path, type, jsonLd]);
+  }, [title, description, image, path, type, noIndex, jsonLd]);
 }

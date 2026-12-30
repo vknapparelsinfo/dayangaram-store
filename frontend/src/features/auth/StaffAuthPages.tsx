@@ -3,10 +3,17 @@ import { Navigate, useNavigate } from 'react-router-dom';
 import '../../styles/staff.css';
 import { ASSET_PATHS } from '../../config';
 import { api, isMock } from '../../api';
+import { usePageMeta } from '../../hooks/usePageMeta';
 import type { StaffRole } from '../../types/domain';
 import { ROLE_DEFAULT_ROUTE, useStaffAuthStore } from './authStore';
 
 export const StaffLoginPage: React.FC = () => {
+  usePageMeta({
+    title: 'Staff Portal — Dayangaram',
+    description: 'Internal staff sign-in portal for Dayangaram operations.',
+    path: '/staff/login',
+    noIndex: true,
+  });
   const navigate = useNavigate();
   const setProfile = useStaffAuthStore((s) => s.setProfile);
 

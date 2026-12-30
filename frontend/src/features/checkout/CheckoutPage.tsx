@@ -11,6 +11,7 @@ import { AlertBanner } from '../../components/ui/StatusBanner';
 import { DEFAULT_PRODUCTS, ENV, formatIstDateTime, formatMoney } from '../../config';
 import { ROUTES } from '../../config/navigation';
 import { usePublicSettings, usePublicStock } from '../../hooks/useStoreQueries';
+import { usePageMeta } from '../../hooks/usePageMeta';
 import type { Quote } from '../../types/domain';
 import { useCartStore } from '../cart/cartStore';
 import { checkoutSchema, type CheckoutFormValues } from './checkoutSchema';
@@ -25,6 +26,13 @@ export const CheckoutPage: React.FC = () => {
 
   const { data: settings } = usePublicSettings();
   const { data: stock } = usePublicStock();
+
+  usePageMeta({
+    title: 'Checkout — Dayangaram',
+    description: 'Guest pre-booking checkout for official Dayangaram merchandise.',
+    path: '/checkout',
+    noIndex: true,
+  });
 
   const [quote, setQuote] = useState<Quote | null>(null);
   const [quoteError, setQuoteError] = useState<string | null>(null);

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Rename to sitemap.xml and replace https://REPLACE_WITH_PRODUCTION_DOMAIN
+  with the verified production HTTPS origin during deployment.
+-->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://REPLACE_WITH_PRODUCTION_DOMAIN/</loc></url>
+  <url><loc>https://REPLACE_WITH_PRODUCTION_DOMAIN/drop</loc></url>
+  <url><loc>https://REPLACE_WITH_PRODUCTION_DOMAIN/products/fan-tee</loc></url>
+  <url><loc>https://REPLACE_WITH_PRODUCTION_DOMAIN/products/limited-edition</loc></url>
+  <url><loc>https://REPLACE_WITH_PRODUCTION_DOMAIN/film</loc></url>
+  <url><loc>https://REPLACE_WITH_PRODUCTION_DOMAIN/gallery</loc></url>
+  <url><loc>https://REPLACE_WITH_PRODUCTION_DOMAIN/track</loc></url>
+  <url><loc>https://REPLACE_WITH_PRODUCTION_DOMAIN/verify</loc></url>
+  <url><loc>https://REPLACE_WITH_PRODUCTION_DOMAIN/policies/terms</loc></url>
+  <url><loc>https://REPLACE_WITH_PRODUCTION_DOMAIN/policies/shipping</loc></url>
+  <url><loc>https://REPLACE_WITH_PRODUCTION_DOMAIN/policies/refund</loc></url>
+  <url><loc>https://REPLACE_WITH_PRODUCTION_DOMAIN/policies/privacy</loc></url>
+  <url><loc>https://REPLACE_WITH_PRODUCTION_DOMAIN/contact</loc></url>
+</urlset>
