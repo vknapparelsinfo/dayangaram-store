@@ -33,7 +33,7 @@ test.describe('Dayangaram Cinematic Scroll, Animation & Responsive Layout', () =
     await expect(page.locator('.lead')).toHaveClass(/is-active/, { timeout: 20_000 });
   });
 
-  test('has no blank frames at Act 1->2 and Act 2->3 midpoints, syncs whisper, and preserves manual edition', async ({ page }) => {
+  test('has no blank frames at Act 1->2 and Act 2->3 midpoints, syncs whisper, and preserves manual edition', async ({ page }, testInfo) => {
     test.setTimeout(60_000);
     await page.goto('/');
 
@@ -81,13 +81,18 @@ test.describe('Dayangaram Cinematic Scroll, Animation & Responsive Layout', () =
       }
     }
 
-    // Drive forward via wheel/scroll to Act 3, manually choose Limited Edition, then scroll back & forth
+    // Drive forward to Act 3, manually choose Limited Edition, then scroll back & forth
     await scrollToStoryT(2.9);
+    await expect(page.locator('.finale')).toHaveClass(/is-active/, { timeout: 20_000 });
     await page.getByRole('button', { name: /Switch shirt edition/i }).click();
-    await expect(page.locator('.teeName')).toContainText(/Limited Edition/i, { timeout: 5_000 });
+    await expect(page.locator('.teeName')).toContainText(/Limited Edition/i, { timeout: 10_000 });
 
     await scrollToStoryT(2.35);
-    await page.mouse.wheel(0, 600);
+    if (testInfo.project.use.hasTouch) {
+      await page.evaluate(() => window.scrollBy({ top: 600, behavior: 'instant' as ScrollBehavior }));
+    } else {
+      await page.mouse.wheel(0, 600);
+    }
     await page.waitForTimeout(500);
     await scrollToStoryT(3.1);
     await expect(page.locator('.teeName')).toContainText(/Limited Edition/i);
