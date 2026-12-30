@@ -1,14 +1,16 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
-import { RotateCw } from 'lucide-react';
-import { ASSET_PATHS, DEFAULT_PRODUCTS, formatMoney } from '../../config';
+import { ASSET_PATHS, DEFAULT_PRODUCTS } from '../../config';
 import { usePublicSettings, useReducedMotion } from '../../hooks/useStoreQueries';
 import { useCartStore } from '../cart/cartStore';
-import { StarIcon, TitleArt } from '../../components/TitleArt';
+import { ActOne } from './ActOne';
+import { ActTwo } from './ActTwo';
+import { ActThree } from './ActThree';
+import { StoryTransition } from './StoryTransition';
 import { STORY_MOTION } from './motionConfig';
+import { clamp01, fadeEl, lerpNum, limit, shift, smooth, transformEl } from './storyMath';
 import {
   bindDepthSurface,
   bindDesktopParallax,
@@ -20,24 +22,7 @@ gsap.registerPlugin(ScrollTrigger);
 const CHAPTER_TIMES = STORY_MOTION.chapterTimes;
 const DURATION = STORY_MOTION.duration;
 const ACTS = STORY_MOTION.acts;
-
-const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
-const lerpNum = (a: number, b: number, t: number) => a + (b - a) * t;
-const shift = (x: number, y: number) => `translate3d(${x.toFixed(2)}px,${y.toFixed(2)}px,0)`;
-const fadeEl = (el: HTMLElement | null | undefined, value: number) => {
-  if (!el) return;
-  const opacity = String(Math.round(value * 1000) / 1000);
-  if (el.style.opacity !== opacity) el.style.opacity = opacity;
-};
-const transformEl = (el: HTMLElement | null | undefined, value: string) => {
-  if (!el) return;
-  if (el.style.transform !== value) el.style.transform = value;
-};
-const limit = (x: number) => Math.max(0, Math.min(1, x));
-const smooth = (x: number) => {
-  const t = limit(x);
-  return t * t * (3 - 2 * t);
-};
+const JOURNEY_LABELS = ['01 · The Spark', '02 · Adavadi Gang', '03 · Wear the Film'] as const;
 
 export const StoryStage: React.FC = () => {
   const { data: settings } = usePublicSettings();
@@ -52,7 +37,7 @@ export const StoryStage: React.FC = () => {
   const [ratio, setRatio] = useState(0);
   const [showBack, setShowBack] = useState(false);
   const [spinning, setSpinning] = useState(false);
-  const [whisper, setWhisper] = useState('One voice. One gang. Step inside VJ Siddhu’s world.');
+  const [whisper, setWhisper] = useState<string>(STORY_MOTION.whispers.spark);
 
   const sectionRef = useRef<HTMLElement>(null);
   const pinRef = useRef<HTMLDivElement>(null);
@@ -65,7 +50,7 @@ export const StoryStage: React.FC = () => {
   const flavorWordRef = useRef<HTMLDivElement>(null);
   const spinTweenRef = useRef<gsap.core.Tween | null>(null);
   const activeChapterRef = useRef(0);
-  const whisperRef = useRef('One voice. One gang. Step inside VJ Siddhu’s world.');
+  const whisperRef = useRef<string>(STORY_MOTION.whispers.spark);
   const journeyFxRef = useRef<ReturnType<typeof initJourney3DAndVanta> | null>(null);
 
   const isLimited = ratio >= 0.5;
@@ -73,7 +58,7 @@ export const StoryStage: React.FC = () => {
 
   const paintRatio = (p: number) => {
     const clamped = limit(p);
-    if (Math.abs(ratioRef.current - clamped) < 0.0005) return;
+    if (Math.abs(ratioRef.current - clamped) < STORY_MOTION.ratioEpsilon) return;
     ratioRef.current = clamped;
     setRatio(clamped);
   };
@@ -97,7 +82,7 @@ export const StoryStage: React.FC = () => {
 
     spinTweenRef.current = gsap.to(state, {
       u: 1,
-      duration: 0.88,
+      duration: STORY_MOTION.spinDurationSec,
       ease: 'none',
       onUpdate: () => {
         const u = state.u;
@@ -157,6 +142,12 @@ export const StoryStage: React.FC = () => {
         paintRatio(target);
       },
     });
+  };
+
+  const handleSlideRatio = (nextRatio: number) => {
+    manualRef.current = true;
+    setShowBack(false);
+    paintRatio(nextRatio);
   };
 
   const jumpToChapter = (idx: number) => {
@@ -231,10 +222,8 @@ export const StoryStage: React.FC = () => {
       if (!lastTs || Math.abs(dist) < 0.001 || pastStoryViewport) {
         currentT = target;
       } else {
-        // Bound playhead velocity on both touch and desktop so aggressive flicks
-        // never teleport past the shaka hand + lightning bridge or Adavadi Gang reveal,
-        // while keeping low-FPS browsers (e.g. mid-range phones / software WebKit) responsive.
-        const follow = 1 - Math.exp(-dt / (isCoarse ? STORY_MOTION.scrollFollowMs.coarse : STORY_MOTION.scrollFollowMs.fine));
+        const follow =
+          1 - Math.exp(-dt / (isCoarse ? STORY_MOTION.scrollFollowMs.coarse : STORY_MOTION.scrollFollowMs.fine));
         const rate = isCoarse ? STORY_MOTION.maxScrollRate.coarse : STORY_MOTION.maxScrollRate.fine;
         const maxStep = Math.min((dt / 1000) * rate, STORY_MOTION.maxFrameStep);
         const rawStep = lenisRef.current ? dist : dist * follow;
@@ -308,7 +297,6 @@ export const StoryStage: React.FC = () => {
         transformEl(curtainBot, `scaleY(${cs})`);
       }
 
-      // Shaka Hand + Lightning Shockwave transition (Page 1 -> Page 2)
       if (shakaBridge) {
         const sbActive = t > 0.08 && t < 1.16;
         if (sbActive) {
@@ -367,7 +355,6 @@ export const StoryStage: React.FC = () => {
         }
       }
 
-      // Page 1 choreography
       const p1Dim = smooth((t - 0.08) / 0.68);
       const p1Exit = smooth((t - 0.42) / 0.56);
       const p2In = smooth((t - 0.2) / 0.76);
@@ -399,8 +386,7 @@ export const StoryStage: React.FC = () => {
         );
       }
 
-      // Page 2 choreography — overlap gangOut (1.80→2.28) and finaleIn (1.88→2.32)
-      // so stopping anywhere between Act 2 and Act 3 never hits a blank black frame.
+      // Overlap gangOut (1.80→2.28) and finaleIn (1.88→2.32) to prevent any blank frame.
       const gangOut = smooth((t - 1.8) / 0.48);
       const finaleIn = smooth((t - 1.88) / 0.44);
       const gangAlpha = p2In * (1 - gangOut);
@@ -436,7 +422,6 @@ export const StoryStage: React.FC = () => {
         );
       }
 
-      // Page 3 choreography
       if (finaleEl) {
         fadeEl(finaleEl, finaleIn);
         finaleEl.style.visibility = finaleIn > 0.002 ? 'visible' : 'hidden';
@@ -508,9 +493,6 @@ export const StoryStage: React.FC = () => {
     };
   }, [reducedMotion]);
 
-  const percentLeft = (100 * (1 - ratio)).toFixed(2);
-  const percentRight = (100 * ratio).toFixed(2);
-
   return (
     <section ref={sectionRef} className="story" aria-label="Dayangaram film and merchandise">
       <div ref={pinRef} className="pin light">
@@ -533,459 +515,38 @@ export const StoryStage: React.FC = () => {
           <span className="actName">{ACTS[activeChapter][1]}</span>
         </div>
 
-        {/* CHAPTER 1: VJ SIDDHU */}
-        <section
-          className={`lead sceneLayer ${activeChapter === 0 ? 'is-active' : ''}`}
-          aria-label="VJ Siddhu"
-          inert={activeChapter !== 0 ? true : undefined}
-        >
-          <div className="wall" aria-hidden="true">
-            <svg viewBox="0 0 1200 680" preserveAspectRatio="none">
-              <text x="0" y="330" textLength="1200" lengthAdjust="spacingAndGlyphs">
-                SIDDHU
-              </text>
-              <text x="0" y="680" textLength="1200" lengthAdjust="spacingAndGlyphs">
-                SIDDHU
-              </text>
-            </svg>
-          </div>
-          <div className="sunHalo" aria-hidden="true" />
-          <div className="sun" aria-hidden="true" />
-          <div className="skyDots" aria-hidden="true" />
-          <div className="portrait">
-            <picture>
-              <source media="(max-width:860px)" srcSet={ASSET_PATHS.lead} />
-              <img src={ASSET_PATHS.vjlight} alt="VJ Siddhu" fetchPriority="high" />
-            </picture>
-          </div>
-          <div className="mast">
-            <TitleArt />
-          </div>
-          <div className="rightNote">
-            <h1>
-              <span>VJ</span> Siddhu
-            </h1>
-            <svg className="stroke" viewBox="0 0 250 23" aria-hidden="true">
-              <path
-                fill="currentColor"
-                d="M1 14Q93 2 245 1L229 5L250 6Q103 11 38 22L29 19L62 12L6 19Z"
-              />
-            </svg>
-            <Link to="/drop" className="under">
-              Shop the drop <span aria-hidden="true">↗</span>
-            </Link>
-          </div>
-          <button
-            type="button"
-            className="scrollcue"
-            onClick={() => jumpToChapter(1)}
-          >
-            <i />
-            Scroll to explore
-          </button>
-          <div className="leadDim" aria-hidden="true" />
-          <div className="ticket">
-            <button
-              type="button"
-              className="hinge"
-              aria-label="Open the full first-look poster"
-              onClick={() =>
-                openModal({
-                  title: 'First look',
-                  className: 'zoom',
-                  kind: 'art',
-                  imageSrc: ASSET_PATHS.first,
-                  imageAlt: 'Dayangaram first look',
-                })
-              }
-            >
-              <span className="card-stock">
-                <span className="front">
-                  <img src={ASSET_PATHS.first} alt="Dayangaram first look" />
-                </span>
-                <span className="reverse">
-                  <img src={ASSET_PATHS.poster} alt="Title artwork" loading="lazy" />
-                </span>
-              </span>
-            </button>
-            <button
-              type="button"
-              className="leftNote"
-              onClick={() =>
-                openModal({
-                  title: 'First look',
-                  className: 'zoom',
-                  kind: 'art',
-                  imageSrc: ASSET_PATHS.first,
-                  imageAlt: 'Dayangaram first look',
-                })
-              }
-            >
-              First look <span aria-hidden="true">↗</span>
-            </button>
-          </div>
-        </section>
+        <ActOne
+          active={activeChapter === 0}
+          onExplore={() => jumpToChapter(1)}
+          onOpenModal={openModal}
+        />
 
-        {/* SHAKA HAND + LIGHTNING SHOCKWAVE BRIDGE */}
-        <div className="shakaBridge" aria-hidden="true">
-          <div className="shakaAura" />
-          <div className="shakaRing" />
-          <svg className="shakaBolts" viewBox="0 0 1200 760" preserveAspectRatio="xMidYMid slice">
-            <g className="boltGlow">
-              <path d="M560 410 L455 340 L488 308 L345 220 L382 195 L180 95" />
-              <path d="M545 435 L405 425 L430 462 L255 480 L282 516 L60 565" />
-              <path d="M645 395 L748 315 L720 285 L865 188 L835 162 L1035 72" />
-              <path d="M655 430 L792 418 L765 456 L945 478 L915 516 L1145 572" />
-              <path d="M595 350 L565 235 L605 215 L555 95 L590 78 L545 -20" />
-              <path d="M625 470 L710 560 L675 585 L790 695 L758 722 L860 795" />
-            </g>
-            <g className="boltCore">
-              <path d="M560 410 L455 340 L488 308 L345 220 L382 195 L180 95" />
-              <path d="M545 435 L405 425 L430 462 L255 480 L282 516 L60 565" />
-              <path d="M645 395 L748 315 L720 285 L865 188 L835 162 L1035 72" />
-              <path d="M655 430 L792 418 L765 456 L945 478 L915 516 L1145 572" />
-              <path d="M595 350 L565 235 L605 215 L555 95 L590 78 L545 -20" />
-              <path d="M625 470 L710 560 L675 585 L790 695 L758 722 L860 795" />
-            </g>
-          </svg>
-          <div className="shakaHandWrap">
-            <img
-              src={ASSET_PATHS.shaka}
-              alt=""
-              width={360}
-              height={532}
-              loading="eager"
-              fetchPriority="high"
-              decoding="sync"
-            />
-            <div className="shakaWatchGlint" />
-          </div>
-        </div>
+        <StoryTransition />
 
-        {/* CHAPTER 2: ADAVADI GANG */}
-        <section
-          className={`gang sceneLayer ${activeChapter === 1 ? 'is-active' : ''}`}
-          aria-label="Adavadi gang"
-          inert={activeChapter !== 1 ? true : undefined}
-        >
-          <div className="gangBackdrop" aria-hidden="true">
-            <img src={ASSET_PATHS.first} alt="" decoding="async" />
-          </div>
-          <div className="gangBeams" aria-hidden="true" />
-          <div className="gangWall" aria-hidden="true">
-            ADAVADI
-          </div>
-          <div className="gangCopy">
-            <div className="sceneSlate">
-              <i />
-              <span>SCENE 02 · CHENNAI · TAKE 01</span>
-            </div>
-            <div className="eyebrow">
-              <StarIcon /> A VJ Siddhu film
-            </div>
-            <h2>
-              Adavadi <em>gang.</em>
-            </h2>
-            <p className="gangEmotionLine">
-              Loud laughs, loyal friends, and raw Chennai street energy — the brotherhood at the heart of Dayangaram.
-            </p>
-            <div className="actions">
-              <button
-                type="button"
-                className="watch"
-                onClick={() =>
-                  openModal({
-                    title: 'Official teaser',
-                    className: 'video',
-                    kind: 'video',
-                    videoId: 'WClCQbWnnvQ',
-                    videoTitle: 'Official teaser',
-                  })
-                }
-              >
-                <span className="play" aria-hidden="true" />
-                Official teaser
-              </button>
-              <Link to="/film" className="under">
-                Film credits
-              </Link>
-            </div>
-          </div>
-          <div className="stillFrame gangStage">
-            <button
-              type="button"
-              className="gangCard backA"
-              aria-label="View title poster"
-              onClick={() =>
-                openModal({
-                  title: 'Title artwork',
-                  className: 'zoom',
-                  kind: 'art',
-                  imageSrc: ASSET_PATHS.poster,
-                })
-              }
-            >
-              <img src={ASSET_PATHS.poster} alt="Red watch title poster" loading="lazy" />
-              <span>Title Art</span>
-            </button>
-            <div className="depthRig">
-              <div className="edge">
-                <span>Dayangaram</span>
-                <i />
-                <span>35MM · FIRST LOOK</span>
-              </div>
-              <button
-                className="stillImage"
-                type="button"
-                aria-label="See the full first-look poster"
-                onClick={() =>
-                  openModal({
-                    title: 'First look',
-                    className: 'zoom',
-                    kind: 'art',
-                    imageSrc: ASSET_PATHS.first,
-                  })
-                }
-              >
-                <img
-                  src={ASSET_PATHS.first}
-                  alt="Siddhu in sunglasses with the Adavadi gang"
-                  decoding="async"
-                />
-                <span aria-hidden="true">↗</span>
-              </button>
-              <div className="edge">
-                <span>Adavadi Gang</span>
-                <i />
-                <span>Vels Film International</span>
-              </div>
-            </div>
-            <button
-              type="button"
-              className="gangCard backB"
-              aria-label="View behind the scenes"
-              onClick={() =>
-                openModal({
-                  title: 'Behind the scenes',
-                  className: 'zoom',
-                  kind: 'art',
-                  imageSrc: ASSET_PATHS.crew,
-                })
-              }
-            >
-              <img src={ASSET_PATHS.crew} alt="Behind the scenes launch" loading="lazy" />
-              <span>On Set</span>
-            </button>
-          </div>
-        </section>
+        <ActTwo active={activeChapter === 1} onOpenModal={openModal} />
 
-        {/* CHAPTER 3: WEAR THE FILM */}
-        <section
-          className={`finale sceneLayer ${activeChapter === 2 ? 'is-active' : ''} ${isLimited ? 'is-white' : ''}`}
-          aria-label="Compare the shirts"
-          inert={activeChapter !== 2 ? true : undefined}
-        >
-          <div className="studio" style={{ opacity: ratio }} />
-          <div ref={flavorWordRef} className="flavorBackdropWord" aria-hidden="true">
-            {isLimited ? 'LIMITED' : 'OBSIDIAN'}
-          </div>
-          <div className="campaign">
-            <div className="eyebrow">
-              <StarIcon /> Dayangaram
-            </div>
-            <h2>
-              Wear <br />
-              the <br />
-              <em>film.</em>
-            </h2>
-          </div>
-          <div
-            ref={dressRef}
-            className={`dress ${isLimited ? 'is-white' : ''} ${spinning ? 'spinning burst' : ''} ${showBack ? 'flipped' : ''}`}
-          >
-            <div className="flavorAura" aria-hidden="true" />
-            <div ref={flavorWheelRef} className="flavorWheel" aria-hidden="true" />
-            <div className="flavorShock" aria-hidden="true" />
-            <div className="flavorTag" aria-live="polite">
-              <i />
-              <span className="flavorLabel">
-                {isLimited ? '02 · Signature Ivory' : '01 · Obsidian Black'}
-              </span>
-            </div>
-            <div className="ground" />
-            <div className="garment">
-              <div ref={spinRigRef} className="spinRig">
-                <div className="plane">
-                  <div
-                    className="baseCut"
-                    style={{ transform: `translate3d(${percentRight}%,0,0)` }}
-                  >
-                    <div
-                      className="cloth ebony"
-                      style={{ transform: `translate3d(-${percentRight}%,0,0)` }}
-                    >
-                      <img
-                        src={ASSET_PATHS.pair}
-                        alt="Black Fan Tee, front view"
-                        decoding="async"
-                        draggable={false}
-                      />
-                    </div>
-                  </div>
-                  <div
-                    className="reveal"
-                    style={{ transform: `translate3d(-${percentLeft}%,0,0)` }}
-                  >
-                    <div
-                      className="cloth ivory"
-                      style={{ transform: `translate3d(${percentLeft}%,0,0)` }}
-                    >
-                      <img
-                        src={ASSET_PATHS.pair}
-                        alt="White Limited Edition with printed signature and numbered patch"
-                        decoding="async"
-                        draggable={false}
-                      />
-                    </div>
-                  </div>
-                  <div
-                    className="divider"
-                    style={{
-                      transform: `translate3d(${percentRight}%,0,0)`,
-                      opacity: Math.min(1, ratio * 12, (1 - ratio) * 12),
-                    }}
-                  />
-                  <div className="backFace">
-                    <img
-                      className="backImg"
-                      src={ASSET_PATHS.back}
-                      alt="Fan tee, back"
-                      draggable={false}
-                    />
-                  </div>
-                  <div className="specularSweep" aria-hidden="true" />
-                  <button
-                    type="button"
-                    className="pinpoint atWatch"
-                    aria-label="Inspect the halftone watch print"
-                    onClick={() =>
-                      openModal({
-                        title: 'The watch',
-                        className: 'zoom',
-                        kind: 'art',
-                        imageSrc: ASSET_PATHS.weave,
-                      })
-                    }
-                  >
-                    <span>+</span>
-                  </button>
-                  <button
-                    type="button"
-                    className="pinpoint atPatch"
-                    aria-label={
-                      isLimited ? 'Inspect the signature and number' : 'Inspect the partner marks'
-                    }
-                    onClick={() =>
-                      openModal({
-                        title: isLimited ? 'The numbered edition' : 'At the hem',
-                        className: 'zoom',
-                        kind: 'art',
-                        imageSrc: isLimited ? ASSET_PATHS.limited : ASSET_PATHS.fan,
-                      })
-                    }
-                  >
-                    <span>+</span>
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className="edition">
-            <div className="spec" aria-live="polite">
-              <div className="series">{isLimited ? '02 / 02' : '01 / 02'}</div>
-              <h3 className="teeName">{activeProduct.name}</h3>
-              <strong className="teePrice">{formatMoney(activeProduct.pricePaise)}</strong>
-              <p className="teeDesc">
-                {isLimited
-                  ? 'White cotton with a printed signature. Just 1,000 numbered pieces.'
-                  : 'Black cotton with the hand and watch printed in white.'}
-              </p>
-            </div>
-            <Link
-              to={`/products/${activeProduct.id}`}
-              className="cta dark selectTee"
-              aria-label={`Choose size for ${activeProduct.name}`}
-            >
-              Choose size <span aria-hidden="true">↗</span>
-            </Link>
-            <Link to="/drop" className="under">
-              See both tees
-            </Link>
-          </div>
-
-          <div className="switcher">
-            <button
-              type="button"
-              className="swatch"
-              aria-pressed={!isLimited}
-              onClick={() => triggerSpin(0)}
-            >
-              <i />
-              Obsidian
-            </button>
-            <div className="track">
-              <input
-                type="range"
-                aria-label="Compare black and white tees"
-                min={0}
-                max={100}
-                value={Math.round(ratio * 100)}
-                step={1}
-                className="compare"
-                onChange={(e) => {
-                  manualRef.current = true;
-                  setShowBack(false);
-                  paintRatio(Number(e.target.value) / 100);
-                }}
-              />
-              <small>Drag tee or slide to morph</small>
-            </div>
-            <button
-              type="button"
-              className="swatch"
-              aria-pressed={isLimited}
-              onClick={() => triggerSpin(1)}
-            >
-              <i />
-              Ivory
-            </button>
-            <button
-              type="button"
-              className={`spinTrigger ${spinning ? 'busy' : ''}`}
-              aria-label="Switch shirt edition"
-              onClick={() => triggerSpin(isLimited ? 0 : 1)}
-            >
-              <RotateCw size={15} strokeWidth={2.2} aria-hidden="true" />
-              Switch Edition
-            </button>
-            <button
-              type="button"
-              className="flipBtn"
-              aria-pressed={showBack}
-              aria-label="Flip between front and back view"
-              onClick={() => setShowBack((b) => !b)}
-            >
-              {showBack ? 'Front View' : 'Back View'}
-            </button>
-          </div>
-        </section>
+        <ActThree
+          active={activeChapter === 2}
+          ratio={ratio}
+          isLimited={isLimited}
+          spinning={spinning}
+          showBack={showBack}
+          activeProduct={activeProduct}
+          dressRef={dressRef}
+          spinRigRef={spinRigRef}
+          flavorWheelRef={flavorWheelRef}
+          flavorWordRef={flavorWordRef}
+          onTriggerSpin={triggerSpin}
+          onSlideRatio={handleSlideRatio}
+          onToggleBack={() => setShowBack((b) => !b)}
+          onOpenModal={openModal}
+        />
 
         <div className="chapterWhisper" aria-live="polite">
           {whisper}
         </div>
         <nav className="journeyNav" aria-label="Story chapters">
-          {['01 · The Spark', '02 · Adavadi Gang', '03 · Wear the Film'].map((label, i) => (
+          {JOURNEY_LABELS.map((label, i) => (
             <button
               key={label}
               type="button"

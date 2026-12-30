@@ -9,7 +9,7 @@ import { useCartStore } from '../features/cart/cartStore';
 import { useStaffAuthStore } from '../features/auth/authStore';
 
 const DropPage = React.lazy(() =>
-  import('../features/catalog/HomePage').then((m) => ({ default: m.DropPage }))
+  import('../features/catalog/DropPage').then((m) => ({ default: m.DropPage }))
 );
 const ProductDetailPage = React.lazy(() =>
   import('../features/catalog/ProductDetailPage').then((m) => ({ default: m.ProductDetailPage }))

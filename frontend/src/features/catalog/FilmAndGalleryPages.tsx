@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { ASSET_PATHS, FILMS, GALLERY_FRAMES } from '../../config';
 import { StarIcon } from '../../components/TitleArt';
 import { useCartStore } from '../cart/cartStore';
-import { CollectionSection } from './HomePage';
+import { CollectionSection } from './CollectionSection';
 
 export const FilmPage: React.FC = () => {
   const openModal = useCartStore((s) => s.openModal);

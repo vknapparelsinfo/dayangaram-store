@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
-import { DropPage } from '../features/catalog/HomePage';
+import { DropPage } from '../features/catalog/DropPage';
 import { FilmPage, GalleryPage } from '../features/catalog/FilmAndGalleryPages';
 import { NotFoundPage, PolicyPage } from '../features/catalog/PolicyPages';
 import { CartPage } from '../features/cart/CartPage';
