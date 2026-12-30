@@ -26,7 +26,7 @@ export const ProductGallery: React.FC<{
       <button
         type="button"
         className={`big view${thumbIdx} ${zooming ? 'zooming' : ''}`}
-        aria-label={`Enlarge ${name} photo`}
+        aria-label={`Enlarge ${name} — ${activeLabel}`}
         onMouseEnter={() => setZooming(true)}
         onMouseLeave={() => {
           setZooming(false);

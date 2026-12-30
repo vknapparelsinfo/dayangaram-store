@@ -104,7 +104,7 @@ export const StoreShell: React.FC = () => {
 
       <header className={isHome ? '' : 'solid'}>
         <div className="head-left">
-          <Link to="/" className="vjs-mini" aria-label="VJ Siddhu Vlogs">
+          <Link to="/" className="vjs-mini" aria-label="VJS — VJ Siddhu Vlogs home">
             VJS
           </Link>
         </div>

@@ -449,7 +449,7 @@ html.lenis,html.lenis body{height:auto}
 dialog{overscroll-behavior:contain}
 
 /* Screen-printed opening spread */
-.lead{background:radial-gradient(ellipse at 55% 35%,#fffdf3 15%,#fff5d9 63%,#f3d6a4);color:#261a15}
+.lead{background:#fff5d9 radial-gradient(ellipse at 55% 35%,#fffdf3 15%,#fff5d9 63%,#f3d6a4);color:#261a15}
 .lead:after{background:url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxODUiIGhlaWdodD0iMTg1Ij48ZmlsdGVyIGlkPSJuIj48ZmVUdXJidWxlbmNlIHR5cGU9ImZyYWN0YWxOb2lzZSIgYmFzZUZyZXF1ZW5jeT0iLjg3IiBudW1PY3RhdmVzPSIzIiBzdGl0Y2hUaWxlcz0ic3RpdGNoIi8+PC9maWx0ZXI+PHBhdGggZmlsbD0iI2ZmZiIgb3BhY2l0eT0iLjUiIGZpbHRlcj0idXJsKCNuKSIgZD0iTTAgMGgxODV2MTg1SDB6Ii8+PC9zdmc+Cg==);opacity:.15;mix-blend-mode:multiply}
 .lead .wall{top:10%;left:-5%;width:110%;height:85%;color:#ddb272;opacity:.39;transform-origin:center}
 .wall svg{width:100%;height:100%;display:block;overflow:visible}
@@ -468,6 +468,8 @@ dialog{overscroll-behavior:contain}
 .lead .leftNote{min-height:34px;font-size:11px}
 .lead .scrollcue{border-radius:30px;font-size:11px}
 .lead .mast{color:#241810}
+.pin.light{background:#fff5d9}
+.story:has(.pin.light){background:#fff5d9}
 .pin.light .journeyNav button[aria-current=step]:after{background:#b92b10}
 @media(max-aspect-ratio: 16/10){
  .lead .portrait img{object-fit:cover;object-position:center top}

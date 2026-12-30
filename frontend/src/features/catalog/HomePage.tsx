@@ -8,7 +8,10 @@ import { StoryStage } from '../cinematic/StoryStage';
 import { useSectionTransitions } from '../cinematic/useSectionTransitions';
 import { usePageMeta } from '../../hooks/usePageMeta';
 
-export const CollectionSection: React.FC = () => {
+export const CollectionSection: React.FC<{ headingLevel?: 'h1' | 'h2' }> = ({
+  headingLevel = 'h2',
+}) => {
+  const Heading = headingLevel;
   const { data: settings } = usePublicSettings();
   const { data: stock, isError: stockError, refetch: refetchStock } = usePublicStock();
 
@@ -29,7 +32,7 @@ export const CollectionSection: React.FC = () => {
   return (
     <section id="shop" className="pad paper">
       <div className="line dg-drop-head">
-        <h2>The drop</h2>
+        <Heading>The drop</Heading>
         <span className="meta">
           {phaseLabel}
           {stock?.asOf && !stockError && ` · Updated ${formatIstDateTime(stock.asOf)}`}
@@ -66,6 +69,7 @@ export const CollectionSection: React.FC = () => {
               phase={phase}
               available={prodStock?.available}
               soldOut={prodStock?.soldOut}
+              headingLevel={headingLevel === 'h1' ? 'h2' : 'h3'}
             />
           );
         })}
@@ -168,7 +172,7 @@ export const DropPage: React.FC = () => {
 
   return (
     <div ref={pageRef} className="dg-drop-flow">
-      <CollectionSection />
+      <CollectionSection headingLevel="h1" />
       <section className="pad faq">
         <h2>Pre-booking</h2>
         <div>

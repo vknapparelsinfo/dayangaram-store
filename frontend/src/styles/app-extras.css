@@ -978,6 +978,12 @@ body.dg-return-bar-open .lead .scrollcue {
   }
 }
 
+#shop .product .line h2,
+#shop .product .line h3 {
+  font-size: clamp(1.6rem, 2.5vw, 4rem);
+  line-height: 1.03;
+}
+
 /* Prevent mobile stock timestamp from wrapping into 5 narrow vertical lines */
 @media (max-width: 760px) {
   #shop .dg-drop-head {

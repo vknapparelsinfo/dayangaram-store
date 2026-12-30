@@ -116,11 +116,10 @@ describe('UI Design System & Accessibility', () => {
       />
     );
 
-    const thumbs = screen.getAllByRole('button', { name: /view|detail/i });
-    fireEvent.click(thumbs[1]);
+    fireEvent.click(screen.getByRole('button', { name: 'Back view' }));
     expect(onSelectThumb).toHaveBeenCalledWith(1);
 
-    const mainBtn = screen.getByRole('button', { name: /Enlarge Fan Tee photo/i });
+    const mainBtn = screen.getByRole('button', { name: /Enlarge Fan Tee — Front view/i });
     fireEvent.touchStart(mainBtn, { touches: [{ clientX: 220 }] });
     fireEvent.touchEnd(mainBtn, { changedTouches: [{ clientX: 120 }] });
     expect(onSelectThumb).toHaveBeenCalledWith(1);
