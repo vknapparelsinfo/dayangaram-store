@@ -49,7 +49,11 @@ export const CheckoutPage: React.FC = () => {
       .then((q) => setQuote(q))
       .catch((err) => {
         setQuote(null);
-        setQuoteError(err instanceof Error ? err.message : 'Unable to fetch quote.');
+        setQuoteError(
+          err instanceof Error
+            ? err.message
+            : 'Unable to calculate your total right now. Please try again.'
+        );
       });
   };
 
@@ -82,7 +86,11 @@ export const CheckoutPage: React.FC = () => {
       .catch((err) => {
         if (!cancelled) {
           setQuote(null);
-          setQuoteError(err instanceof Error ? err.message : 'Unable to fetch quote.');
+          setQuoteError(
+            err instanceof Error
+              ? err.message
+              : 'Unable to calculate your total right now. Please try again.'
+          );
         }
       });
     return () => {
@@ -188,7 +196,7 @@ export const CheckoutPage: React.FC = () => {
             tone="alert"
             action={
               <button type="button" className="under" onClick={refreshQuote}>
-                Requote
+                Refresh total
               </button>
             }
           >
@@ -200,11 +208,11 @@ export const CheckoutPage: React.FC = () => {
           <AlertBanner
             action={
               <button type="button" className="under" onClick={refreshQuote}>
-                Refresh quote
+                Refresh total
               </button>
             }
           >
-            Your price &amp; stock quote expired. Refresh to continue.
+            Your price and stock hold expired. Refresh to see the latest total before paying.
           </AlertBanner>
         )}
 
@@ -219,6 +227,7 @@ export const CheckoutPage: React.FC = () => {
               {...register('mobile')}
               type="tel"
               inputMode="numeric"
+              autoComplete="tel-national"
               placeholder="10 digits"
               maxLength={10}
               error={errors.mobile?.message}
@@ -261,6 +270,7 @@ export const CheckoutPage: React.FC = () => {
               label="PIN code"
               {...register('pin')}
               inputMode="numeric"
+              autoComplete="postal-code"
               maxLength={6}
               placeholder="6 digits"
               error={errors.pin?.message}

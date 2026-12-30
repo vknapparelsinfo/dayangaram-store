@@ -25,6 +25,7 @@ import type {
 import { ApiRequestError } from './client';
 
 const delay = (ms = 180) => new Promise((resolve) => setTimeout(resolve, ms));
+const MOCK_ORDERS_STORAGE_KEY = 'dg.mock.orders.v1';
 
 interface MockOrderRecord {
   orderId: string;
@@ -148,6 +149,42 @@ class MockStoreBackend {
     };
     this.orders.set(seed1.orderId, seed1);
     this.orders.set(seed2.orderId, seed2);
+    this.hydrateOrders();
+  }
+
+  private hydrateOrders(): void {
+    if (typeof sessionStorage === 'undefined') return;
+    try {
+      const raw = sessionStorage.getItem(MOCK_ORDERS_STORAGE_KEY);
+      if (!raw) return;
+      const saved = JSON.parse(raw) as MockOrderRecord[];
+      if (!Array.isArray(saved)) return;
+      for (const rec of saved) {
+        if (rec && typeof rec.orderId === 'string') {
+          this.orders.set(rec.orderId, rec);
+          if (rec.serial) {
+            const parsed = Number.parseInt(rec.serial, 10);
+            if (Number.isFinite(parsed) && parsed >= this.nextSerial) {
+              this.nextSerial = parsed + 1;
+            }
+          }
+        }
+      }
+    } catch {
+      // Ignore corrupt or unavailable sessionStorage in mock mode
+    }
+  }
+
+  private persistOrders(): void {
+    if (typeof sessionStorage === 'undefined') return;
+    try {
+      const dynamic = Array.from(this.orders.values()).filter(
+        (o) => o.orderId !== 'DG-7F3A91C2' && o.orderId !== 'DG-8B12E4D0'
+      );
+      sessionStorage.setItem(MOCK_ORDERS_STORAGE_KEY, JSON.stringify(dynamic));
+    } catch {
+      // Ignore storage quota/availability errors in mock mode
+    }
   }
 
   async getPublicSettings(): Promise<PublicSettings> {
@@ -364,6 +401,7 @@ class MockStoreBackend {
       accessProof,
     };
     this.orders.set(orderId, record);
+    this.persistOrders();
 
     const response: CreateOrderResponse = {
       orderId,
@@ -385,6 +423,7 @@ class MockStoreBackend {
     }
     if (outcome === 'failed') {
       ord.paymentState = 'failed';
+      this.persistOrders();
       return {
         orderId,
         paymentState: 'failed',
@@ -395,6 +434,7 @@ class MockStoreBackend {
     if (outcome === 'late_refund') {
       ord.paymentState = 'refund_pending';
       ord.fulfillmentState = 'refunded';
+      this.persistOrders();
       return {
         orderId,
         paymentState: 'refund_pending',
@@ -414,6 +454,7 @@ class MockStoreBackend {
           ord.stickerCode = `HOLO-${ord.serial}-V1`;
         }
       }
+      this.persistOrders();
     }
     return {
       orderId,

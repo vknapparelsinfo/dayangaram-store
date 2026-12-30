@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../../api';
-import { formatIstDateTime, formatMoney } from '../../config';
+import { ENV, formatIstDateTime, formatMoney } from '../../config';
 import type { OrderDetailResponse } from '../../types/domain';
 import { useCartStore } from '../cart/cartStore';
 
@@ -111,33 +111,88 @@ export const ConfirmationPage: React.FC = () => {
   const { orderId = '' } = useParams();
   const accessProof = useCartStore((s) => s.orderAccessProofs[orderId] ?? '');
   const [order, setOrder] = useState<OrderDetailResponse | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [status, setStatus] = useState<'loading' | 'confirmed' | 'pending' | 'unavailable'>('loading');
+  const [message, setMessage] = useState<string>('');
 
   useEffect(() => {
+    let active = true;
+    setStatus('loading');
+    setOrder(null);
+    setMessage('');
     api
       .getOrderDetail(orderId, accessProof)
       .then((res) => {
-        if (res.paymentState !== 'paid') {
-          setError('Payment is not confirmed yet. Check status on your order page.');
+        if (!active) return;
+        setOrder(res);
+        if (res.paymentState === 'paid') {
+          setStatus('confirmed');
         } else {
-          setOrder(res);
+          setStatus('pending');
+          setMessage(
+            res.paymentState === 'refund_pending' || res.paymentState === 'refunded'
+              ? 'This payment arrived after the hold expired, and a refund is being processed by Tresora.'
+              : 'Your payment is not confirmed yet. Check the latest status on your order page.'
+          );
         }
       })
-      .catch(() => setError('Order not found or access denied.'));
+      .catch(() => {
+        if (!active) return;
+        setStatus('unavailable');
+        setMessage(
+          ENV.apiMode === 'live' && !accessProof
+            ? 'For your privacy, order details clear after a page refresh. Enter your Order ID and mobile number on Track Order to view them again.'
+            : 'We could not load this order. Verify it using your Order ID and mobile number.'
+        );
+      });
+    return () => {
+      active = false;
+    };
   }, [orderId, accessProof]);
+
+  const heading =
+    status === 'confirmed'
+      ? 'Order confirmed'
+      : status === 'pending'
+      ? 'Payment not confirmed yet'
+      : status === 'unavailable'
+      ? 'Order unavailable'
+      : 'Checking your order…';
 
   return (
     <section className="page paper">
       <div className="content">
-        <h1>Order confirmed</h1>
-        {error ? (
+        <h1>{heading}</h1>
+        {status === 'loading' && <p>Confirming payment and order details…</p>}
+        {status === 'unavailable' && (
           <>
-            <p>{error}</p>
-            <Link to="/track" className="cta dark">
-              Track order
-            </Link>
+            <p>{message}</p>
+            <div className="buyActions" style={{ marginTop: '1rem' }}>
+              <Link to="/track" className="cta dark">
+                Track order
+              </Link>
+              <Link to="/drop" className="cta outline">
+                Back to store
+              </Link>
+            </div>
           </>
-        ) : order ? (
+        )}
+        {status === 'pending' && order && (
+          <>
+            <div className="dg-alert" role="status">
+              {message}
+            </div>
+            <OrderSummaryCard order={order} />
+            <div className="buyActions" style={{ marginTop: '1.5rem' }}>
+              <Link to={`/payment/${encodeURIComponent(order.orderId)}`} className="cta dark">
+                Check payment
+              </Link>
+              <Link to={`/orders/${encodeURIComponent(order.orderId)}`} className="cta outline">
+                View order page
+              </Link>
+            </div>
+          </>
+        )}
+        {status === 'confirmed' && order && (
           <>
             <OrderSummaryCard order={order} />
             <div className="buyActions" style={{ marginTop: '1.5rem' }}>
@@ -149,8 +204,6 @@ export const ConfirmationPage: React.FC = () => {
               </Link>
             </div>
           </>
-        ) : (
-          <p>Loading confirmed order…</p>
         )}
       </div>
     </section>
@@ -219,9 +272,11 @@ export const TrackOrderPage: React.FC = () => {
             {loading ? 'Searching…' : 'Find order'}
           </button>
         </form>
-        <p className="note" style={{ marginTop: '1rem' }}>
-          Demo lookup: <code>DG-7F3A91C2</code> with mobile <code>9876543210</code>
-        </p>
+        {ENV.apiMode === 'mock' && (
+          <p className="note" style={{ marginTop: '1rem' }}>
+            Demo lookup: <code>DG-7F3A91C2</code> with mobile <code>9876543210</code>
+          </p>
+        )}
       </div>
     </section>
   );

@@ -65,9 +65,21 @@ test.describe('Dayangaram Customer E2E Journey & Accessibility', () => {
     await page.getByRole('button', { name: /Simulate Paid/i }).click();
 
     await expect(page).toHaveURL(/\/confirmation\//);
-    await expect(page.getByRole('heading', { name: /Order confirmed/i })).toBeVisible();
+    const confirmedOrderId = new URL(page.url()).pathname.split('/').pop() ?? '';
+    expect(confirmedOrderId).toMatch(/^DG-[A-Z0-9]+$/);
+    const main = page.locator('#main');
+    await expect(main.getByRole('heading', { name: /Order confirmed/i })).toBeVisible();
+    await expect(main.getByRole('heading', { name: confirmedOrderId })).toBeVisible();
+    await expect(main.getByText(/Payment:\s*paid/i)).toBeVisible();
+    await expect(main.getByText(/Fan Tee/i)).toBeVisible();
+    await expect(main.getByText('₹499').first()).toBeVisible();
+
     await page.reload();
-    await expect(page.getByRole('heading', { name: /Order confirmed/i })).toBeVisible();
+    await expect(main.getByRole('heading', { name: /Order confirmed/i })).toBeVisible();
+    await expect(main.getByRole('heading', { name: confirmedOrderId })).toBeVisible();
+    await expect(main.getByText(/Payment:\s*paid/i)).toBeVisible();
+    await expect(main.getByText(/Fan Tee/i)).toBeVisible();
+    await expect(main.getByText('₹499').first()).toBeVisible();
 
     expect(consoleErrors).toEqual([]);
   });
