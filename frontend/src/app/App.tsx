@@ -50,12 +50,6 @@ const TrackOrderPage = React.lazy(() =>
 const VerifyPage = React.lazy(() =>
   import('../features/certificates/VerifyPage').then((m) => ({ default: m.VerifyPage }))
 );
-const MenuPreviewPage = React.lazy(() =>
-  import('../features/previews/MenuPreviewPage').then((m) => ({ default: m.MenuPreviewPage }))
-);
-const PricingPreviewPage = React.lazy(() =>
-  import('../features/previews/PricingPreviewPage').then((m) => ({ default: m.PricingPreviewPage }))
-);
 
 // Route-split staff bundle (not loaded on public storefront)
 const StaffShell = React.lazy(() =>
@@ -181,8 +175,6 @@ export const App: React.FC = () => (
               <Route path="/verify/:code" element={<VerifyPage />} />
               <Route path="/policies/:slug" element={<PolicyPage />} />
               <Route path="/contact" element={<PolicyPage />} />
-              <Route path="/preview/menu" element={<MenuPreviewPage />} />
-              <Route path="/preview/pricing" element={<PricingPreviewPage />} />
               <Route path="*" element={<NotFoundPage />} />
             </Route>
 

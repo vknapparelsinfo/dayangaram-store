@@ -4,21 +4,26 @@ import { ShoppingBag, X } from 'lucide-react';
 import { TitleArt } from '../components/TitleArt';
 import { ModalDialog } from '../components/ModalDialog';
 import { PeekingFooter } from '../components/PeekingFooter';
+import { FullScreenMenu } from '../components/FullScreenMenu';
 import { RETURN_BAR_LINKS } from '../config/navigation';
 import { BagDrawer } from '../features/cart/BagDrawer';
 import { useCartStore } from '../features/cart/cartStore';
 import { IntroCanvas } from '../features/cinematic/IntroCanvas';
 import { INTRO_MOTION } from '../features/cinematic/motionConfig';
 import { useProductCardHoverZoom } from '../features/cinematic/useInteractiveEffects';
+import { useReducedMotion } from '../hooks/useStoreQueries';
 
 export const StoreShell: React.FC = () => {
   useProductCardHoverZoom();
   const location = useLocation();
+  const reducedMotion = useReducedMotion();
   const lines = useCartStore((s) => s.lines);
   const setBagOpen = useCartStore((s) => s.setBagOpen);
   const flashMessage = useCartStore((s) => s.flashMessage);
   const triggerReplayIntro = useCartStore((s) => s.triggerReplayIntro);
 
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuTriggerRef = useRef<HTMLButtonElement>(null);
   const [returnBarDismissed, setReturnBarDismissed] = useState(false);
   const [showReturnBar, setShowReturnBar] = useState(false);
   const [hideReturnBarInStory, setHideReturnBarInStory] = useState(false);
@@ -43,7 +48,17 @@ export const StoreShell: React.FC = () => {
     location.pathname.startsWith('/waiting-room');
 
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'instant' });
+    if (location.hash === '#shop') {
+      const target = document.getElementById('shop');
+      if (target) {
+        const timer = window.setTimeout(() => {
+          target.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
+        }, 60);
+        return () => window.clearTimeout(timer);
+      }
+    } else {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
     let seen: boolean;
     try {
       seen = localStorage.getItem(INTRO_MOTION.storageKeys.localSeen) === '1';
@@ -54,7 +69,7 @@ export const StoreShell: React.FC = () => {
       const t = setTimeout(() => setShowReturnBar(true), 380);
       return () => clearTimeout(t);
     }
-  }, [location.pathname, returnBarDismissed]);
+  }, [location.pathname, location.hash, returnBarDismissed, reducedMotion]);
 
   useEffect(() => {
     if (!isHome) {
@@ -113,20 +128,43 @@ export const StoreShell: React.FC = () => {
           <TitleArt />
         </Link>
 
-        <button
-          type="button"
-          aria-label="Open bag"
-          className="bag"
-          onClick={() => setBagOpen(true)}
-        >
-          <ShoppingBag size={20} strokeWidth={1.8} aria-hidden="true" />
-          <span>Bag</span> (
-          <b id="count" key={bagBumpKey} className={bagBumpKey > 0 ? 'dg-bag-bump' : undefined}>
-            {bagCount}
-          </b>
-          )
-        </button>
+        <div className="tools head-right">
+          <button
+            type="button"
+            aria-label="Open bag"
+            className="bag"
+            onClick={() => setBagOpen(true)}
+          >
+            <ShoppingBag size={20} strokeWidth={1.8} aria-hidden="true" />
+            <span>Bag</span> (
+            <b id="count" key={bagBumpKey} className={bagBumpKey > 0 ? 'dg-bag-bump' : undefined}>
+              {bagCount}
+            </b>
+            )
+          </button>
+
+          <button
+            ref={menuTriggerRef}
+            type="button"
+            className="burger"
+            aria-label="Open menu"
+            aria-expanded={menuOpen}
+            aria-controls="dg-fullscreen-menu"
+            onClick={() => setMenuOpen(true)}
+          >
+            <i aria-hidden="true" />
+            <i aria-hidden="true" />
+          </button>
+        </div>
       </header>
+
+      <FullScreenMenu
+        open={menuOpen}
+        onClose={() => setMenuOpen(false)}
+        onOpenBag={() => setBagOpen(true)}
+        bagCount={bagCount}
+        triggerRef={menuTriggerRef}
+      />
 
       <main id="main" tabIndex={-1}>
         <Outlet />
@@ -152,6 +190,15 @@ export const StoreShell: React.FC = () => {
             key={item.to}
             to={item.to}
             className={item.mobileKeep ? undefined : 'rb-desk-only'}
+            onClick={(e) => {
+              if (item.to === '/drop' && isHome) {
+                const shop = document.getElementById('shop');
+                if (shop) {
+                  e.preventDefault();
+                  shop.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
+                }
+              }
+            }}
           >
             <span className="rb-label-desk">{item.label}</span>
             <span className="rb-label-mob">{item.mobileLabel}</span>

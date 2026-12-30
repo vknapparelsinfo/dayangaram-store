@@ -112,7 +112,7 @@ test.describe('Dayangaram Cinematic Scroll, Animation & Responsive Layout', () =
 
   test('deterministic layout check on /drop has no horizontal overflow', async ({ page }) => {
     await page.goto('/drop');
-    await expect(page.getByRole('heading', { name: 'The drop' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Choose your tee' })).toBeVisible();
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth > window.innerWidth + 1
     );

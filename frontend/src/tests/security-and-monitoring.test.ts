@@ -1,6 +1,7 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { sanitizeBreadcrumb, sanitizeEvent, sanitizeUrl, scrubString } from '../lib/monitoring';
 import { httpJson, registerUnauthorizedHandler } from '../api/client';
+import { mockBackend } from '../api/mockServer';
 import { useCartStore } from '../features/cart/cartStore';
 
 describe('Security & Monitoring Controls', () => {
@@ -107,5 +108,35 @@ describe('Security & Monitoring Controls', () => {
     } finally {
       globalThis.fetch = origFetch;
     }
+  });
+
+  it('persists only non-sensitive mock order display fields in sessionStorage', async () => {
+    sessionStorage.clear();
+    const quote = await mockBackend.createQuote([{ productId: 'fan-tee', size: 'L', quantity: 1 }]);
+    await mockBackend.createOrder({
+      quoteId: quote.quoteId,
+      delivery: {
+        name: 'Private Customer',
+        mobile: '9123456789',
+        email: 'private@example.com',
+        address: '99 Secret Street',
+        city: 'Chennai',
+        state: 'Tamil Nadu',
+        pin: '600002',
+      },
+      turnstileToken: 'mock-turnstile-token',
+      idempotencyKey: 'pii-check-' + Date.now(),
+    });
+    const raw = sessionStorage.getItem('dg.mock.orders.v1') ?? '';
+    expect(raw.length).toBeGreaterThan(0);
+    expect(raw).not.toContain('9123456789');
+    expect(raw).not.toContain('Private Customer');
+    expect(raw).not.toContain('private@example.com');
+    expect(raw).not.toContain('99 Secret Street');
+    expect(raw).not.toContain('600002');
+    expect(raw).not.toContain('accessProof');
+    expect(raw).not.toContain('stickerCode');
+    expect(raw).not.toContain('razorpayOrderId');
+    expect(raw).not.toContain('ownerInitials');
   });
 });

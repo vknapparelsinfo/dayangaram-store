@@ -19,7 +19,7 @@ test.describe('Dayangaram Customer E2E Journey & Accessibility', () => {
 
     // Navigate to drop
     await page.goto('/drop');
-    await expect(page.getByRole('heading', { name: 'The drop' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Choose your tee' })).toBeVisible();
 
     const dropAxe = await new AxeBuilder({ page }).disableRules(['region']).analyze();
     expect(dropAxe.violations.filter((v) => v.impact === 'critical')).toEqual([]);

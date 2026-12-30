@@ -150,6 +150,20 @@ export const StoryStage: React.FC = () => {
     paintRatio(nextRatio);
   };
 
+  const jumpToShop = () => {
+    const shop = document.getElementById('shop');
+    if (!shop) return;
+    if (reducedMotion) {
+      shop.scrollIntoView({ behavior: 'auto', block: 'start' });
+      return;
+    }
+    if (lenisRef.current) {
+      lenisRef.current.scrollTo(shop, { offset: -84, duration: 0.95 });
+    } else {
+      shop.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
+
   const jumpToChapter = (idx: number) => {
     const section = sectionRef.current;
     const pin = pinRef.current;
@@ -386,9 +400,12 @@ export const StoryStage: React.FC = () => {
         );
       }
 
-      // Overlap gangOut (1.80→2.28) and finaleIn (1.88→2.32) to prevent any blank frame.
+      // Overlap gangOut (1.80→2.28) and finaleIn (1.88→2.32) to prevent any blank frame,
+      // while clearing .gangCopy before .campaign/.edition enter to eliminate overlapping text.
       const gangOut = smooth((t - 1.8) / 0.48);
       const finaleIn = smooth((t - 1.88) / 0.44);
+      const gangCopyFade = 1 - smooth((t - 1.66) / 0.28);
+      const finaleTextIn = smooth((t - 2.02) / 0.3);
       const gangAlpha = p2In * (1 - gangOut);
       if (gangEl) {
         fadeEl(gangEl, gangAlpha);
@@ -401,6 +418,7 @@ export const StoryStage: React.FC = () => {
           q('.gangBackdrop img'),
           `scale(${(1.16 - kb * 0.11).toFixed(3)}) translate3d(0,${((0.5 - kb) * 18).toFixed(1)}px,0)`
         );
+        fadeEl(q('.gangCopy'), p2In * gangCopyFade);
         transformEl(q('.gangCopy'), shift(0, (1 - p2In) * 0.05 * h - gangOut * 0.05 * h - drift * h * 0.025));
         const gScale = (0.94 + p2In * 0.06 + gangOut * 0.04).toFixed(3);
         transformEl(
@@ -432,6 +450,8 @@ export const StoryStage: React.FC = () => {
           dressRef.current,
           `${shift(0, (1 - arrival) * h * 0.28)} perspective(1450px) rotateX(${((1 - arrival) * 12).toFixed(2)}deg) rotateY(${((1 - arrival) * -46).toFixed(2)}deg) rotateZ(${((1 - arrival) * -11).toFixed(2)}deg) scale(${(1 + 0.36 * (1 - arrival)).toFixed(3)})`
         );
+        fadeEl(q('.campaign'), finaleTextIn);
+        fadeEl(q('.edition'), finaleTextIn);
         transformEl(q('.campaign'), shift(-w * 0.1 * (1 - arrival), 0));
         transformEl(q('.edition'), shift(w * 0.09 * (1 - arrival), 0));
         if (!manualRef.current) {
@@ -518,6 +538,7 @@ export const StoryStage: React.FC = () => {
         <ActOne
           active={activeChapter === 0}
           onExplore={() => jumpToChapter(1)}
+          onShop={jumpToShop}
           onOpenModal={openModal}
         />
 
@@ -539,6 +560,7 @@ export const StoryStage: React.FC = () => {
           onTriggerSpin={triggerSpin}
           onSlideRatio={handleSlideRatio}
           onToggleBack={() => setShowBack((b) => !b)}
+          onShop={jumpToShop}
           onOpenModal={openModal}
         />
 

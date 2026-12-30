@@ -66,20 +66,24 @@ export function useSectionTransitions(
           );
         }
 
-        const cards = gsap.utils.toArray<HTMLElement>(shop.querySelectorAll('.product'));
+        const cards = gsap.utils.toArray<HTMLElement>(shop.querySelectorAll('.product, .dg-ticket'));
         if (cards.length > 0) {
           const curtains = cards
             .map((c) => c.querySelector<HTMLElement>('.dg-print-curtain'))
             .filter((el): el is HTMLElement => Boolean(el));
           const imgs = cards
-            .map((c) => c.querySelector<HTMLElement>('.productImg img'))
+            .map((c) => c.querySelector<HTMLElement>('.productImg img, .dg-ticket-media img'))
             .filter((el): el is HTMLElement => Boolean(el));
           const badges = cards
             .map((c) => c.querySelector<HTMLElement>('.badge'))
             .filter((el): el is HTMLElement => Boolean(el));
 
           const tl = gsap.timeline({
-            scrollTrigger: { trigger: shop.querySelector('.grid') ?? shop, start: 'top 86%', once: true },
+            scrollTrigger: {
+              trigger: shop.querySelector('.grid, .dg-px-grid') ?? shop,
+              start: 'top 86%',
+              once: true,
+            },
           });
 
           if (curtains.length > 0) {

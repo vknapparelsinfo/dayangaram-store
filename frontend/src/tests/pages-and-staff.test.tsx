@@ -23,7 +23,7 @@ describe('Customer pages & Staff dashboards integration', () => {
 
   it('renders DropPage with both tees and passes axe', async () => {
     const { container } = renderWithProviders(<DropPage />);
-    expect(screen.getByRole('heading', { name: 'The drop' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Choose your tee' })).toBeInTheDocument();
     expect(screen.getByText('Fan Tee')).toBeInTheDocument();
     expect(screen.getByText('Limited Edition')).toBeInTheDocument();
     await expectNoCriticalA11yViolations(container);

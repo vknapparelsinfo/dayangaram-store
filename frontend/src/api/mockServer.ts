@@ -54,6 +54,24 @@ interface MockOrderRecord {
   accessProof: string;
 }
 
+interface PersistedMockOrderSnapshot {
+  orderId: string;
+  createdAt: string;
+  holdExpiresAt: string;
+  paymentState: PaymentState;
+  fulfillmentState: OrderDetailResponse['fulfillmentState'];
+  lines: CartLine[];
+  totalPaise: number;
+  gstPaise: number;
+  serial?: string | null;
+  certificateCode?: string | null;
+  trackingUrl?: string | null;
+  awbNumber?: string | null;
+  courierName?: string | null;
+  invoiceStatus: OrderDetailResponse['invoiceStatus'];
+  packed: boolean;
+}
+
 class MockStoreBackend {
   private settingsVersion = 'v1.0.0';
   private phase: StorePhase = 'OPEN';
@@ -157,13 +175,38 @@ class MockStoreBackend {
     try {
       const raw = sessionStorage.getItem(MOCK_ORDERS_STORAGE_KEY);
       if (!raw) return;
-      const saved = JSON.parse(raw) as MockOrderRecord[];
+      const saved = JSON.parse(raw) as PersistedMockOrderSnapshot[];
       if (!Array.isArray(saved)) return;
-      for (const rec of saved) {
-        if (rec && typeof rec.orderId === 'string') {
-          this.orders.set(rec.orderId, rec);
-          if (rec.serial) {
-            const parsed = Number.parseInt(rec.serial, 10);
+      for (const snap of saved) {
+        if (snap && typeof snap.orderId === 'string') {
+          this.orders.set(snap.orderId, {
+            orderId: snap.orderId,
+            razorpayOrderId: '',
+            mobile: '',
+            customerName: '',
+            city: '',
+            state: '',
+            pin: '',
+            createdAt: snap.createdAt,
+            holdExpiresAt: snap.holdExpiresAt,
+            paymentState: snap.paymentState,
+            fulfillmentState: snap.fulfillmentState,
+            lines: snap.lines,
+            totalPaise: snap.totalPaise,
+            gstPaise: snap.gstPaise,
+            serial: snap.serial,
+            certificateCode: snap.certificateCode,
+            stickerCode: null,
+            ownerInitials: null,
+            trackingUrl: snap.trackingUrl,
+            awbNumber: snap.awbNumber,
+            courierName: snap.courierName,
+            invoiceStatus: snap.invoiceStatus,
+            packed: snap.packed,
+            accessProof: '',
+          });
+          if (snap.serial) {
+            const parsed = Number.parseInt(snap.serial, 10);
             if (Number.isFinite(parsed) && parsed >= this.nextSerial) {
               this.nextSerial = parsed + 1;
             }
@@ -178,10 +221,27 @@ class MockStoreBackend {
   private persistOrders(): void {
     if (typeof sessionStorage === 'undefined') return;
     try {
-      const dynamic = Array.from(this.orders.values()).filter(
-        (o) => o.orderId !== 'DG-7F3A91C2' && o.orderId !== 'DG-8B12E4D0'
-      );
-      sessionStorage.setItem(MOCK_ORDERS_STORAGE_KEY, JSON.stringify(dynamic));
+      // Persist only non-sensitive confirmation display fields — never customer PII or access proofs.
+      const snapshots: PersistedMockOrderSnapshot[] = Array.from(this.orders.values())
+        .filter((o) => o.orderId !== 'DG-7F3A91C2' && o.orderId !== 'DG-8B12E4D0')
+        .map((o) => ({
+          orderId: o.orderId,
+          createdAt: o.createdAt,
+          holdExpiresAt: o.holdExpiresAt,
+          paymentState: o.paymentState,
+          fulfillmentState: o.fulfillmentState,
+          lines: o.lines,
+          totalPaise: o.totalPaise,
+          gstPaise: o.gstPaise,
+          serial: o.serial,
+          certificateCode: o.certificateCode,
+          trackingUrl: o.trackingUrl,
+          awbNumber: o.awbNumber,
+          courierName: o.courierName,
+          invoiceStatus: o.invoiceStatus,
+          packed: o.packed,
+        }));
+      sessionStorage.setItem(MOCK_ORDERS_STORAGE_KEY, JSON.stringify(snapshots));
     } catch {
       // Ignore storage quota/availability errors in mock mode
     }
@@ -484,7 +544,7 @@ class MockStoreBackend {
   async lookupOrder(orderId: string, mobile: string): Promise<OrderLookupResponse> {
     await delay(160);
     const ord = this.orders.get(orderId.trim().toUpperCase());
-    if (!ord || ord.mobile !== mobile.trim()) {
+    if (!ord || !ord.mobile || ord.mobile !== mobile.trim()) {
       throw new ApiRequestError({
         code: 'NOT_FOUND',
         message: 'No matching order was found for that Order ID and mobile number.',

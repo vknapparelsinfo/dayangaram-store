@@ -1,5 +1,4 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
 import { TitleArt } from '../../components/TitleArt';
 import { ASSET_PATHS } from '../../config';
 import type { ModalPayload } from '../cart/cartStore';
@@ -7,10 +6,11 @@ import type { ModalPayload } from '../cart/cartStore';
 interface ActOneProps {
   active: boolean;
   onExplore: () => void;
+  onShop: () => void;
   onOpenModal: (payload: ModalPayload) => void;
 }
 
-export const ActOne: React.FC<ActOneProps> = ({ active, onExplore, onOpenModal }) => {
+export const ActOne: React.FC<ActOneProps> = ({ active, onExplore, onShop, onOpenModal }) => {
   const openFirstLook = () =>
     onOpenModal({
       title: 'First look',
@@ -58,9 +58,16 @@ export const ActOne: React.FC<ActOneProps> = ({ active, onExplore, onOpenModal }
             d="M1 14Q93 2 245 1L229 5L250 6Q103 11 38 22L29 19L62 12L6 19Z"
           />
         </svg>
-        <Link to="/drop" className="under">
+        <a
+          href="#shop"
+          className="under"
+          onClick={(e) => {
+            e.preventDefault();
+            onShop();
+          }}
+        >
           Shop the drop <span aria-hidden="true">↗</span>
-        </Link>
+        </a>
       </div>
       <button type="button" className="scrollcue" onClick={onExplore}>
         <i />

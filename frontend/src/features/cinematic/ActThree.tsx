@@ -20,6 +20,7 @@ interface ActThreeProps {
   onTriggerSpin: (target: number) => void;
   onSlideRatio: (nextRatio: number) => void;
   onToggleBack: () => void;
+  onShop: () => void;
   onOpenModal: (payload: ModalPayload) => void;
 }
 
@@ -37,6 +38,7 @@ export const ActThree: React.FC<ActThreeProps> = ({
   onTriggerSpin,
   onSlideRatio,
   onToggleBack,
+  onShop,
   onOpenModal,
 }) => {
   const percentLeft = (100 * (1 - ratio)).toFixed(2);
@@ -165,9 +167,16 @@ export const ActThree: React.FC<ActThreeProps> = ({
         >
           Choose size <span aria-hidden="true">↗</span>
         </Link>
-        <Link to="/drop" className="under">
+        <a
+          href="#shop"
+          className="under"
+          onClick={(e) => {
+            e.preventDefault();
+            onShop();
+          }}
+        >
           See both tees
-        </Link>
+        </a>
       </div>
 
       <div className="switcher">
