@@ -21,8 +21,8 @@ test.describe('Dayangaram Cinematic Scroll, Animation & Responsive Layout', () =
     await chapter3Btn.click();
     await expect(page.locator('.finale')).toHaveClass(/is-active/, { timeout: 20_000 });
 
-    // Spin Flavour & Back View toggle
-    await page.getByRole('button', { name: /Spin to switch shirt edition/i }).click();
+    // Switch Edition & Back View toggle
+    await page.getByRole('button', { name: /Switch shirt edition/i }).click();
     await expect(page.locator('.teeName')).toContainText(/Limited Edition/i, { timeout: 5_000 });
 
     await page.getByRole('button', { name: /Flip between front and back view/i }).click();
@@ -31,6 +31,66 @@ test.describe('Dayangaram Cinematic Scroll, Animation & Responsive Layout', () =
     // Reverse scroll back to Act 1
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior }));
     await expect(page.locator('.lead')).toHaveClass(/is-active/, { timeout: 20_000 });
+  });
+
+  test('has no blank frames at Act 1->2 and Act 2->3 midpoints, syncs whisper, and preserves manual edition', async ({ page }) => {
+    test.setTimeout(60_000);
+    await page.goto('/');
+
+    const skipBtn = page.locator('#vjs-skip');
+    await skipBtn.waitFor({ state: 'visible', timeout: 10_000 });
+    await skipBtn.click();
+    await expect(page.locator('#vjs-loader')).toBeHidden({ timeout: 10_000 });
+
+    const scrollToStoryT = async (t: number) => {
+      await page.evaluate((targetT) => {
+        const section = document.querySelector<HTMLElement>('.story');
+        const pin = document.querySelector<HTMLElement>('.pin');
+        if (!section || !pin) return;
+        const travel = Math.max(1, section.offsetHeight - pin.clientHeight);
+        window.scrollTo({ top: (travel * targetT) / 3.85, behavior: 'instant' as ScrollBehavior });
+      }, t);
+      await page.waitForTimeout(900);
+    };
+
+    // Check critical transition points including the formerly blank t=2.12 gap
+    for (const t of [0.62, 1.98, 2.08, 2.12, 2.2]) {
+      await scrollToStoryT(t);
+      const state = await page.evaluate(() => {
+        const op = (sel: string) => {
+          const el = document.querySelector<HTMLElement>(sel);
+          if (!el) return 0;
+          const style = getComputedStyle(el);
+          return style.visibility === 'hidden' ? 0 : parseFloat(style.opacity || '1');
+        };
+        return {
+          lead: op('.lead'),
+          gang: op('.gang'),
+          finale: op('.finale'),
+          actNum: document.querySelector('.actNum')?.textContent?.trim() ?? '',
+          whisper: document.querySelector('.chapterWhisper')?.textContent?.trim() ?? '',
+        };
+      });
+      const maxSceneOpacity = Math.max(state.lead, state.gang, state.finale);
+      expect(maxSceneOpacity, `blank frame at t=${t}: ${JSON.stringify(state)}`).toBeGreaterThan(0.35);
+      if (state.actNum === 'ACT 02') {
+        expect(state.whisper).not.toMatch(/Switch Edition|numbered ivory/i);
+      }
+      if (state.actNum === 'ACT 03') {
+        expect(state.whisper).toMatch(/Switch Edition|numbered ivory/i);
+      }
+    }
+
+    // Drive forward via wheel/scroll to Act 3, manually choose Limited Edition, then scroll back & forth
+    await scrollToStoryT(2.9);
+    await page.getByRole('button', { name: /Switch shirt edition/i }).click();
+    await expect(page.locator('.teeName')).toContainText(/Limited Edition/i, { timeout: 5_000 });
+
+    await scrollToStoryT(2.35);
+    await page.mouse.wheel(0, 600);
+    await page.waitForTimeout(500);
+    await scrollToStoryT(3.1);
+    await expect(page.locator('.teeName')).toContainText(/Limited Edition/i);
   });
 
   test('plays short VJ Siddhu Vlogs logo splash on reload', async ({ page }) => {

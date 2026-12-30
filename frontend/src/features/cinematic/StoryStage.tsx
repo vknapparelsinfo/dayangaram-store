@@ -255,12 +255,14 @@ export const StoryStage: React.FC = () => {
         journeyFxRef.current?.syncDots();
       }
       const nextWhisper =
-        currentT < 0.38
-          ? STORY_MOTION.whispers.spark
-          : currentT < 1.05
-          ? STORY_MOTION.whispers.transition
-          : currentT < 1.95
-          ? STORY_MOTION.whispers.gang
+        ch === 0
+          ? currentT < 0.38
+            ? STORY_MOTION.whispers.spark
+            : STORY_MOTION.whispers.transition
+          : ch === 1
+          ? currentT < 1.05
+            ? STORY_MOTION.whispers.transition
+            : STORY_MOTION.whispers.gang
           : ratioRef.current < 0.5
           ? STORY_MOTION.whispers.fanTee
           : STORY_MOTION.whispers.limitedTee;
@@ -397,9 +399,10 @@ export const StoryStage: React.FC = () => {
         );
       }
 
-      // Page 2 choreography
-      const gangOut = smooth((t - 1.72) / 0.38);
-      const finaleIn = smooth((t - 2.14) / 0.36);
+      // Page 2 choreography — overlap gangOut (1.80→2.28) and finaleIn (1.88→2.32)
+      // so stopping anywhere between Act 2 and Act 3 never hits a blank black frame.
+      const gangOut = smooth((t - 1.8) / 0.48);
+      const finaleIn = smooth((t - 1.88) / 0.44);
       const gangAlpha = p2In * (1 - gangOut);
       if (gangEl) {
         fadeEl(gangEl, gangAlpha);
@@ -439,7 +442,7 @@ export const StoryStage: React.FC = () => {
         finaleEl.style.visibility = finaleIn > 0.002 ? 'visible' : 'hidden';
       }
       if (t > 1.76) {
-        const arrival = smooth((t - 1.9) / 0.76);
+        const arrival = smooth((t - 1.88) / 0.78);
         transformEl(
           dressRef.current,
           `${shift(0, (1 - arrival) * h * 0.28)} perspective(1450px) rotateX(${((1 - arrival) * 12).toFixed(2)}deg) rotateY(${((1 - arrival) * -46).toFixed(2)}deg) rotateZ(${((1 - arrival) * -11).toFixed(2)}deg) scale(${(1 + 0.36 * (1 - arrival)).toFixed(3)})`
@@ -960,11 +963,11 @@ export const StoryStage: React.FC = () => {
             <button
               type="button"
               className={`spinTrigger ${spinning ? 'busy' : ''}`}
-              aria-label="Spin to switch shirt edition"
+              aria-label="Switch shirt edition"
               onClick={() => triggerSpin(isLimited ? 0 : 1)}
             >
               <RotateCw size={15} strokeWidth={2.2} aria-hidden="true" />
-              Spin Flavour
+              Switch Edition
             </button>
             <button
               type="button"
@@ -982,7 +985,7 @@ export const StoryStage: React.FC = () => {
           {whisper}
         </div>
         <nav className="journeyNav" aria-label="Story chapters">
-          {['01 · The Spark', '02 · Adavadi Gang', '03 · Flavour Spin'].map((label, i) => (
+          {['01 · The Spark', '02 · Adavadi Gang', '03 · Wear the Film'].map((label, i) => (
             <button
               key={label}
               type="button"

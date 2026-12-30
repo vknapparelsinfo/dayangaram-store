@@ -29,7 +29,7 @@ export const STORY_MOTION = {
     spark: 'One voice. One gang. Step inside VJ Siddhu’s world.',
     transition: 'Behind the spotlight rides a crew that plays by its own rules.',
     gang: 'Chennai streets. Unfiltered chaos. Meet the Adavadi gang.',
-    fanTee: 'The film now lives on you. Hit Spin Flavour or drag the tee.',
+    fanTee: 'The film now lives on you. Hit Switch Edition or drag the tee.',
     limitedTee: '1,000 numbered ivory pieces. Printed signature. Yours to claim.',
   },
   lenis: {
