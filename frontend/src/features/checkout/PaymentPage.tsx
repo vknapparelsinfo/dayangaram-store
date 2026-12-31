@@ -23,6 +23,7 @@ function loadRazorpaySdk(): Promise<void> {
       const tag = document.createElement('script');
       tag.src = RAZORPAY_SDK_URL;
       tag.async = true;
+      tag.referrerPolicy = 'no-referrer';
       tag.onload = () => resolve();
       tag.onerror = () => {
         razorpayLoadPromise = null;

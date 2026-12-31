@@ -1,6 +1,8 @@
 import React, { useEffect, useRef } from 'react';
 import { useCartStore } from '../features/cart/cartStore';
 
+const YOUTUBE_VIDEO_ID_PATTERN = /^[A-Za-z0-9_-]{11}$/;
+
 export const ModalDialog: React.FC = () => {
   const modal = useCartStore((s) => s.modal);
   const closeModal = useCartStore((s) => s.closeModal);
@@ -15,6 +17,11 @@ export const ModalDialog: React.FC = () => {
       el.close();
     }
   }, [modal]);
+
+  const safeVideoId =
+    modal?.kind === 'video' && modal.videoId && YOUTUBE_VIDEO_ID_PATTERN.test(modal.videoId)
+      ? modal.videoId
+      : null;
 
   return (
     <dialog
@@ -43,10 +50,11 @@ export const ModalDialog: React.FC = () => {
           {modal.kind === 'art' && modal.imageSrc && (
             <img src={modal.imageSrc} alt={modal.imageAlt ?? modal.title} />
           )}
-          {modal.kind === 'video' && modal.videoId && (
+          {safeVideoId && (
             <iframe
-              src={`https://www.youtube-nocookie.com/embed/${modal.videoId}?autoplay=1`}
+              src={`https://www.youtube-nocookie.com/embed/${safeVideoId}?autoplay=1`}
               title={modal.videoTitle ?? modal.title}
+              referrerPolicy="strict-origin-when-cross-origin"
               allow="autoplay; encrypted-media; picture-in-picture"
               allowFullScreen
             />

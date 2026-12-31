@@ -17,6 +17,8 @@ export function StaffShell() {
   async function logout() {
     try {
       await api.staffLogout();
+    } catch {
+      // Clear local session even if the server logout request fails.
     } finally {
       clearPrivateSession(queryClient);
       navigate(ROUTES.staffLogin, { replace: true });

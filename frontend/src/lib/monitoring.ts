@@ -19,6 +19,7 @@ type SentryModule = typeof import('@sentry/react');
 
 let sentryMod: SentryModule | null = null;
 let initStarted = false;
+let earlyHandlersAttached = false;
 const pendingErrors: Array<{ error: unknown; context?: Record<string, unknown> }> = [];
 
 export function sanitizeUrl(rawUrl?: string): string | undefined {
@@ -38,6 +39,8 @@ export function scrubString(value: string): string {
   return value
     .replace(/https?:\/\/[^\s"'<>]+/gi, (url) => sanitizeUrl(url) ?? '[REDACTED_URL]')
     .replace(/\/(orders|confirmation|payment|verify)\/[^\s/?#"'<>]+/gi, '/$1/[REDACTED]')
+    .replace(/\bBearer\s+[A-Za-z0-9._~+/-]+=*/gi, 'Bearer [REDACTED_TOKEN]')
+    .replace(/\b(token|proof|secret|otp|code|apikey|api_key|key)=[^&\s"'<>]+/gi, '$1=[REDACTED]')
     .replace(/\b(otp|mfa|passcode)\s*[:=-]?\s*\d{4,8}\b/gi, '$1 [REDACTED]')
     .replace(JWT_PATTERN, '[REDACTED_TOKEN]')
     .replace(EMAIL_PATTERN, '[REDACTED_EMAIL]')
@@ -140,6 +143,28 @@ export function isMonitoringEnabled(): boolean {
 export function initMonitoring(): void {
   if (initStarted || !ENV.sentryDsn) return;
   initStarted = true;
+
+  if (!earlyHandlersAttached && typeof window !== 'undefined') {
+    earlyHandlersAttached = true;
+    window.addEventListener(
+      'error',
+      (event) => {
+        if (!sentryMod) {
+          captureAppError(event.error ?? new Error(event.message || 'Unhandled window error'), {
+            kind: 'early_window_error',
+          });
+        }
+      },
+      { once: false }
+    );
+    window.addEventListener('unhandledrejection', (event) => {
+      if (!sentryMod) {
+        captureAppError(event.reason ?? new Error('Unhandled promise rejection'), {
+          kind: 'early_unhandled_rejection',
+        });
+      }
+    });
+  }
 
   const parsedRate = Number(ENV.sentryTracesSampleRate);
   const tracesSampleRate = Number.isFinite(parsedRate)

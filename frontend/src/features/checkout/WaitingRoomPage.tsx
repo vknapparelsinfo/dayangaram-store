@@ -13,6 +13,7 @@ export const WaitingRoomPage: React.FC = () => {
   const [position, setPosition] = useState<number | null>(null);
   const [status, setStatus] = useState<'joining' | 'waiting' | 'admitted' | 'expired' | 'error'>('joining');
   const [retrySeconds, setRetrySeconds] = useState(2);
+  const [challengeAttempt, setChallengeAttempt] = useState(0);
   const [turnstileToken, setTurnstileToken] = useState(
     ENV.apiMode === 'mock' ? 'mock-turnstile-token' : ''
   );
@@ -36,7 +37,14 @@ export const WaitingRoomPage: React.FC = () => {
         setStatus('waiting');
       })
       .catch(() => {
-        if (active) setStatus('error');
+        if (active) {
+          // A failed queue request may have consumed this single-use token.
+          if (ENV.apiMode === 'live') {
+            setTurnstileToken('');
+            setChallengeAttempt((attempt) => attempt + 1);
+          }
+          setStatus('error');
+        }
       });
 
     return () => {
@@ -68,7 +76,7 @@ export const WaitingRoomPage: React.FC = () => {
     <section className="page paper">
       <div className="content">
         <h1>Waiting room</h1>
-        <TurnstileWidget onToken={setTurnstileToken} />
+        <TurnstileWidget key={challengeAttempt} onToken={setTurnstileToken} />
         {status === 'joining' && (
           <p>
             {ENV.apiMode === 'live' && !turnstileToken
