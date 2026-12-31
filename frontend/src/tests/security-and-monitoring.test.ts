@@ -19,16 +19,19 @@ describe('Security & Monitoring Controls', () => {
     expect(sanitizeUrl('/payment/DG-1234ABCD')).toBe('/payment/[REDACTED]');
 
     const scrubbed = scrubString(
-      'User arjun@example.com phone 9876543210 order DG-7F3A91C2 jwt eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.abc123'
+      'User arjun@example.com phone 9876543210 order DG-7F3A91C2 jwt eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.abc123 Bearer secret-bearer-123 token=mysecret'
     );
     expect(scrubbed).not.toContain('arjun@example.com');
     expect(scrubbed).not.toContain('9876543210');
     expect(scrubbed).not.toContain('DG-7F3A91C2');
     expect(scrubbed).not.toContain('eyJhbGciOiJIUzI1NiJ9');
+    expect(scrubbed).not.toContain('secret-bearer-123');
+    expect(scrubbed).not.toContain('mysecret');
     expect(scrubbed).toContain('[REDACTED_EMAIL]');
     expect(scrubbed).toContain('[REDACTED_PHONE]');
     expect(scrubbed).toContain('[REDACTED_ORDER]');
-    expect(scrubbed).toContain('[REDACTED_TOKEN]');
+    expect(scrubbed).toContain('Bearer [REDACTED_TOKEN]');
+    expect(scrubbed).toContain('token=[REDACTED]');
   });
 
   it('strips user, cookies, request bodies, and sensitive extras from Sentry events', () => {

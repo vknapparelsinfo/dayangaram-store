@@ -74,5 +74,41 @@ describe('usePageMeta', () => {
     );
     const ld = JSON.parse(document.getElementById('dg-jsonld')?.textContent ?? '{}');
     expect(ld.image).toMatch(/^https?:\/\/.+\/assets\/fan\.webp$/);
+    expect(document.head.querySelector('link[rel="canonical"]')).toBeNull();
+    expect(document.head.querySelector('meta[property="og:url"]')).toBeNull();
+  });
+
+  it('deduplicates pre-existing meta and canonical tags and sets alt descriptions', () => {
+    const dupMeta = document.createElement('meta');
+    dupMeta.setAttribute('name', 'description');
+    dupMeta.setAttribute('content', 'stale');
+    document.head.appendChild(dupMeta);
+
+    const dupCanonical = document.createElement('link');
+    dupCanonical.setAttribute('rel', 'canonical');
+    dupCanonical.setAttribute('href', 'https://old.example/x');
+    document.head.appendChild(dupCanonical);
+
+    render(
+      <MetaHarness
+        title="The Drop — Dayangaram"
+        description="Fresh description"
+        image="/assets/pair.webp"
+        imageAlt="Both tees side by side"
+        path="/drop?utm=ignored#top"
+      />
+    );
+
+    expect(document.head.querySelectorAll('meta[name="description"]')).toHaveLength(1);
+    expect(document.head.querySelectorAll('link[rel="canonical"]')).toHaveLength(1);
+    expect(document.head.querySelector('link[rel="canonical"]')?.getAttribute('href')).toMatch(
+      /\/drop$/
+    );
+    expect(document.head.querySelector('meta[property="og:image:alt"]')?.getAttribute('content')).toBe(
+      'Both tees side by side'
+    );
+    expect(document.head.querySelector('meta[name="twitter:image:alt"]')?.getAttribute('content')).toBe(
+      'Both tees side by side'
+    );
   });
 });
