@@ -3,9 +3,12 @@
     "collect": {
       "staticDistDir": "./dist",
       "url": [
-        "http://localhost/index.html"
+        "http://localhost/index.html",
+        "http://localhost/drop/index.html",
+        "http://localhost/products/fan-tee/index.html",
+        "http://localhost/products/limited-edition/index.html"
       ],
-      "numberOfRuns": 1
+      "numberOfRuns": 3
     },
     "assert": {
       "assertions": {
@@ -16,7 +19,8 @@
       }
     },
     "upload": {
-      "target": "temporary-public-storage"
+      "target": "filesystem",
+      "outputDir": ".lighthouseci/reports"
     }
   }
 }

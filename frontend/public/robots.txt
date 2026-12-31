@@ -1,12 +1,7 @@
+# Private, transactional, tracking, verification, and staff routes are excluded
+# from search indexing via X-Robots-Tag headers and <meta name="robots" content="noindex, nofollow">.
+# robots.txt is not used as access control; crawlers are allowed to fetch those headers.
 User-agent: *
 Allow: /
-Disallow: /staff
-Disallow: /checkout
-Disallow: /payment
-Disallow: /confirmation
-Disallow: /orders
-Disallow: /waiting-room
-Disallow: /cart
 
-# Replace with the verified production HTTPS origin at deployment time:
-# Sitemap: https://<your-production-domain>/sitemap.xml
+# Automatically populated during production builds when a verified HTTPS VITE_SITE_ORIGIN is set.

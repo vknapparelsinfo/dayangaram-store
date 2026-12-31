@@ -9,6 +9,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   quality-and-tests:
     runs-on: ubuntu-latest
@@ -25,7 +29,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
@@ -48,6 +52,26 @@ jobs:
           name: vitest-coverage
           path: frontend/coverage
           retention-days: 7
+
+      - name: Verify fail-closed env validation & live build mock exclusion
+        run: |
+          if env -u VITE_API_MODE npm run build > /tmp/missing-mode.log 2>&1; then
+            echo "ERROR: build succeeded without VITE_API_MODE"
+            exit 1
+          fi
+          if env VITE_API_MODE=live VITE_API_ORIGIN=https://api.example.test VITE_SECRET_TOKEN=synthetic-check npm run build > /tmp/private-var.log 2>&1; then
+            echo "ERROR: build succeeded with private VITE_SECRET_TOKEN"
+            exit 1
+          fi
+          if grep -q "synthetic-check" /tmp/private-var.log; then
+            echo "ERROR: private env value leaked into build output"
+            exit 1
+          fi
+          env VITE_API_MODE=live VITE_API_ORIGIN=https://api.example.test npm run build
+          if grep -rq "mockStaffHistory\|MockStoreBackend" dist/assets; then
+            echo "ERROR: mock backend artifact leaked into live build"
+            exit 1
+          fi
 
       - name: Production build (mock preview; Sentry source-map upload only on trusted main push)
         env:
@@ -74,9 +98,16 @@ jobs:
             frontend/test-results
           retention-days: 7
 
-      - name: Run Lighthouse CI
+      - name: Run Lighthouse CI (private filesystem reports)
         run: npx lhci autorun
-        continue-on-error: true
+
+      - name: Upload private Lighthouse CI report
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: lighthouse-report
+          path: frontend/.lighthouseci/reports
+          retention-days: 7
 
   semgrep:
     name: Semgrep Static Security
@@ -104,7 +135,7 @@ jobs:
             --json \
             --output reports/semgrep.json \
             --error \
-            frontend/src
+            frontend/src frontend/build frontend/vite.config.ts
 
       - name: Upload Semgrep report artifact
         if: always()
@@ -145,7 +176,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
