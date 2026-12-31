@@ -5,12 +5,12 @@ import { api, isMock } from '../api';
 import { ASSET_PATHS } from '../config';
 import { STAFF_ADMIN_NAV, ROUTES } from '../config/navigation';
 import { ROLE_DEFAULT_ROUTE, useStaffAuthStore } from '../features/auth/authStore';
-import { useCartStore } from '../features/cart/cartStore';
+import { clearPrivateSession } from '../features/auth/clearSession';
 import '../styles/staff.css';
 import '../styles/staff-portal.css';
 
 export function StaffShell() {
-  const { profile, clearSession } = useStaffAuthStore();
+  const { profile } = useStaffAuthStore();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const isAdmin = profile?.role === 'admin';
@@ -18,11 +18,7 @@ export function StaffShell() {
     try {
       await api.staffLogout();
     } finally {
-      queryClient.removeQueries({ queryKey: ['staff'] });
-      queryClient.removeQueries({ queryKey: ['orders'] });
-      queryClient.removeQueries({ queryKey: ['checkout'] });
-      useCartStore.getState().clearSensitiveState();
-      clearSession();
+      clearPrivateSession(queryClient);
       navigate(ROUTES.staffLogin, { replace: true });
     }
   }

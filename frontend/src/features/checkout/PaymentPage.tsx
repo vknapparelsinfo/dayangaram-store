@@ -1,10 +1,10 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../../api';
 import { ENV, formatIstDateTime, formatMoney } from '../../config';
 import { usePageMeta } from '../../hooks/usePageMeta';
-import type { CreateOrderResponse, PaymentState } from '../../types/domain';
-import { useCartStore } from '../cart/cartStore';
+import type { PaymentState } from '../../types/domain';
+import { useCartStore, useOrderAccessProof } from '../cart/cartStore';
 
 declare global {
   interface Window {
@@ -37,8 +37,7 @@ function loadRazorpaySdk(): Promise<void> {
 export const PaymentPage: React.FC = () => {
   const { orderId = '' } = useParams();
   const navigate = useNavigate();
-  const location = useLocation();
-  const orderInit = (location.state as { orderInit?: CreateOrderResponse } | null)?.orderInit;
+  const orderInit = useCartStore((s) => s.pendingPayment?.orderId === orderId ? s.pendingPayment : null);
 
   usePageMeta({
     title: 'Payment — Dayangaram',
@@ -48,7 +47,8 @@ export const PaymentPage: React.FC = () => {
   });
 
   const clearCart = useCartStore((s) => s.clearCart);
-  const accessProof = useCartStore((s) => s.orderAccessProofs[orderId] ?? orderInit?.orderAccessProof ?? '');
+  const accessProof = useOrderAccessProof(orderId);
+  const needsLookup = ENV.apiMode === 'live' && !accessProof;
 
   const [paymentState, setPaymentState] = useState<PaymentState>('awaiting_payment');
   const [message, setMessage] = useState<string>('Complete your payment within the 5-minute stock hold.');
@@ -57,9 +57,17 @@ export const PaymentPage: React.FC = () => {
   const [openingCheckout, setOpeningCheckout] = useState(false);
 
   const checkStatus = useCallback(async () => {
+    if (needsLookup) return;
     setPolling(true);
     try {
       const res = await api.getPaymentStatus(orderId, accessProof);
+      if (ENV.apiMode === 'live' && useCartStore.getState().orderAccessProofs[orderId] !== accessProof) return;
+      if (res.orderId !== orderId) {
+        setPaymentState('awaiting_payment');
+        setRetryEligible(false);
+        setMessage('We could not match this payment to your order. Please check Track order.');
+        return;
+      }
       setPaymentState(res.paymentState);
       setRetryEligible(res.retryEligible);
       if (res.message) setMessage(res.message);
@@ -72,15 +80,27 @@ export const PaymentPage: React.FC = () => {
     } finally {
       setPolling(false);
     }
-  }, [orderId, accessProof, clearCart, navigate]);
+  }, [orderId, accessProof, clearCart, navigate, needsLookup]);
 
   useEffect(() => {
-    if (paymentState !== 'verifying') return;
+    if (paymentState !== 'verifying' || needsLookup) return;
     const interval = setInterval(() => {
       void checkStatus();
     }, 2000);
     return () => clearInterval(interval);
-  }, [paymentState, checkStatus]);
+  }, [paymentState, checkStatus, needsLookup]);
+
+  if (needsLookup) {
+    return (
+      <section className="page paper">
+        <div className="content">
+          <h1>Check your payment</h1>
+          <p>Your payment session has ended. Check order {orderId} before making another payment.</p>
+          <Link to="/track" className="cta dark">Track order</Link>
+        </div>
+      </section>
+    );
+  }
 
   const openRazorpay = async () => {
     if (ENV.apiMode !== 'live') {
@@ -99,6 +119,7 @@ export const PaymentPage: React.FC = () => {
     setOpeningCheckout(true);
     try {
       await loadRazorpaySdk();
+      if (useCartStore.getState().pendingPayment !== orderInit) return;
       if (!window.Razorpay) {
         throw new Error('Payment checkout failed to initialize. Please retry.');
       }
@@ -169,7 +190,7 @@ export const PaymentPage: React.FC = () => {
         </div>
 
         <div className="buyActions" style={{ marginTop: '1.25rem' }}>
-          {retryEligible && (
+          {retryEligible && (orderInit || ENV.apiMode === 'mock') && (
             <button
               type="button"
               className="cta dark"

@@ -60,6 +60,10 @@ test.describe('Dayangaram Customer E2E Journey & Accessibility', () => {
 
     await expect(page).toHaveURL(/\/payment\//);
     await expect(page.getByRole('heading', { name: 'Payment', exact: true })).toBeVisible();
+    const savedPayment = await page.evaluate(() =>
+      JSON.stringify([window.history.state, localStorage.getItem('dg.cart.v1'), sessionStorage.getItem('dg.mock.orders.v1')])
+    );
+    expect(savedPayment).not.toMatch(/orderAccessProof|accessProof|razorpayOrderId|proof-DG-/i);
 
     // Simulate mock payment success
     await page.getByRole('button', { name: /Simulate Paid/i }).click();

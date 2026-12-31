@@ -11,6 +11,9 @@ const EMAIL_PATTERN = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g;
 const PHONE_PATTERN = /\b(?:\+?91[-\s]?)?[6-9]\d{9}\b/g;
 const ORDER_TOKEN_PATTERN = /\bDG-[A-Z0-9]{6,12}\b/gi;
 const JWT_PATTERN = /\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b/g;
+const PRIVATE_FIELD = /(?:address|phone|mobile|email|token|ticket|admissionpass|customername|postalcode|pincode|sessionid|apikey|certificatecode|stickercode|orderid|awbnumber)$/i;
+const URL_FIELD = /(?:^|[._-])(?:url|uri|href|referrer|referer|target|from|to)$/i;
+const QUERY_FIELD = /(?:^|[._-])(?:query(?:_string)?|fragment|search|hash)$/i;
 
 type SentryModule = typeof import('@sentry/react');
 
@@ -27,12 +30,15 @@ export function sanitizeUrl(rawUrl?: string): string | undefined {
       .replace(/\/verify\/[^/]+/gi, '/verify/[REDACTED]');
     return rawUrl.startsWith('http') ? `${parsed.origin}${redactedPath}` : redactedPath;
   } catch {
-    return rawUrl.split('?')[0]?.split('#')[0];
+    return '[REDACTED_URL]';
   }
 }
 
 export function scrubString(value: string): string {
   return value
+    .replace(/https?:\/\/[^\s"'<>]+/gi, (url) => sanitizeUrl(url) ?? '[REDACTED_URL]')
+    .replace(/\/(orders|confirmation|payment|verify)\/[^\s/?#"'<>]+/gi, '/$1/[REDACTED]')
+    .replace(/\b(otp|mfa|passcode)\s*[:=-]?\s*\d{4,8}\b/gi, '$1 [REDACTED]')
     .replace(JWT_PATTERN, '[REDACTED_TOKEN]')
     .replace(EMAIL_PATTERN, '[REDACTED_EMAIL]')
     .replace(PHONE_PATTERN, '[REDACTED_PHONE]')
@@ -40,14 +46,21 @@ export function scrubString(value: string): string {
 }
 
 export function scrubValue(input: unknown, depth = 0): unknown {
-  if (depth > 5 || input === null || input === undefined) return input;
+  if (depth > 5) return '[REDACTED]';
+  if (input === null || input === undefined) return input;
   if (typeof input === 'string') return scrubString(input);
   if (typeof input === 'number' || typeof input === 'boolean') return input;
   if (Array.isArray(input)) return input.slice(0, 20).map((item) => scrubValue(item, depth + 1));
   if (typeof input === 'object') {
     const out: Record<string, unknown> = {};
     for (const [key, val] of Object.entries(input as Record<string, unknown>)) {
-      out[key] = SENSITIVE_KEY_PATTERN.test(key) ? '[REDACTED]' : scrubValue(val, depth + 1);
+      if (SENSITIVE_KEY_PATTERN.test(key) || PRIVATE_FIELD.test(key.replace(/[_-]/g, '')) || QUERY_FIELD.test(key)) {
+        out[key] = '[REDACTED]';
+      } else if (typeof val === 'string' && URL_FIELD.test(key)) {
+        out[key] = scrubString(sanitizeUrl(val) ?? '');
+      } else {
+        out[key] = scrubValue(val, depth + 1);
+      }
     }
     return out;
   }
@@ -63,23 +76,31 @@ export function sanitizeBreadcrumb(breadcrumb: Breadcrumb): Breadcrumb | null {
     clean.message = scrubString(clean.message);
   }
   if (clean.data) {
-    const scrubbed = scrubValue(clean.data) as Record<string, unknown>;
-    if (typeof scrubbed.url === 'string') {
-      scrubbed.url = sanitizeUrl(scrubbed.url);
-    }
-    if (typeof scrubbed.to === 'string') {
-      scrubbed.to = sanitizeUrl(scrubbed.to);
-    }
-    if (typeof scrubbed.from === 'string') {
-      scrubbed.from = sanitizeUrl(scrubbed.from);
-    }
-    clean.data = scrubbed;
+    clean.data = scrubValue(clean.data) as Record<string, unknown>;
   }
   return clean;
 }
 
-export function sanitizeEvent(event: ErrorEvent): ErrorEvent | null {
+// Browser tracing sends spans independently of error events. Retain timings,
+// response codes and a few operational labels, without free-form attributes.
+export function sanitizeSpan<T extends { name: string; attributes: Record<string, unknown>; links?: unknown }>(span: T) {
+  span.name = scrubString(span.name.split(/[?#]/)[0]);
+  delete span.links;
+  const labels = new Set(['sentry.op', 'sentry.origin', 'http.request.method', 'http.method']);
+  for (const [key, value] of Object.entries(span.attributes)) {
+    if (typeof value !== 'number' && typeof value !== 'boolean' && !labels.has(key)) {
+      delete span.attributes[key];
+    } else if (SENSITIVE_KEY_PATTERN.test(key) || PRIVATE_FIELD.test(key.replace(/[_-]/g, ''))) {
+      delete span.attributes[key];
+    }
+  }
+  return span;
+}
+
+export function sanitizeEvent(event: ErrorEvent): ErrorEvent {
   delete event.user;
+  if (event.transaction) event.transaction = scrubString(event.transaction.split(/[?#]/)[0]);
+  if (event.tags) event.tags = scrubValue(event.tags) as ErrorEvent['tags'];
 
   if (event.message) {
     event.message = scrubString(event.message);
@@ -137,6 +158,7 @@ export function initMonitoring(): void {
         replaysOnErrorSampleRate: 0,
         integrations: [Sentry.browserTracingIntegration()],
         beforeSend: (event) => sanitizeEvent(event),
+        beforeSendSpan: (span) => sanitizeSpan(span),
         beforeBreadcrumb: (breadcrumb) => sanitizeBreadcrumb(breadcrumb),
       });
       sentryMod = Sentry;

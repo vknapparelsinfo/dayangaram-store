@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type { CartLine, ProductSlug, SizeCode } from '../../types/domain';
+import type { CartLine, CreateOrderResponse, ProductSlug, SizeCode } from '../../types/domain';
 
 export interface ModalPayload {
   title: string;
@@ -21,6 +21,7 @@ interface CartState {
   replayNonce: number;
   // Transient in-memory checkout/order state (never persisted to localStorage)
   admissionPass: string | null;
+  pendingPayment: Omit<CreateOrderResponse, 'orderAccessProof'> | null;
   orderAccessProofs: Record<string, string>;
 
   setBagOpen: (open: boolean) => void;
@@ -31,6 +32,7 @@ interface CartState {
   setIntroActive: (active: boolean) => void;
   triggerReplayIntro: () => void;
   setAdmissionPass: (pass: string | null) => void;
+  beginPayment: (order: CreateOrderResponse) => void;
   setOrderAccessProof: (orderId: string, proof: string) => void;
   clearSensitiveState: () => void;
 
@@ -52,6 +54,7 @@ export const useCartStore = create<CartState>()(
       introActive: false,
       replayNonce: 0,
       admissionPass: null,
+      pendingPayment: null,
       orderAccessProofs: {},
 
       setBagOpen: (open) => set({ bagOpen: open }),
@@ -66,9 +69,14 @@ export const useCartStore = create<CartState>()(
       setIntroActive: (introActive) => set({ introActive }),
       triggerReplayIntro: () => set((s) => ({ introActive: true, replayNonce: s.replayNonce + 1 })),
       setAdmissionPass: (admissionPass) => set({ admissionPass }),
+      beginPayment: ({ orderId, amount, holdExpiresAt, razorpayKeyId, razorpayOrderId, orderAccessProof }) =>
+        set((s) => ({
+          pendingPayment: { orderId, amount, holdExpiresAt, razorpayKeyId, razorpayOrderId },
+          orderAccessProofs: { ...s.orderAccessProofs, [orderId]: orderAccessProof },
+        })),
       setOrderAccessProof: (orderId, proof) =>
         set((s) => ({ orderAccessProofs: { ...s.orderAccessProofs, [orderId]: proof } })),
-      clearSensitiveState: () => set({ admissionPass: null, orderAccessProofs: {} }),
+      clearSensitiveState: () => set({ admissionPass: null, pendingPayment: null, orderAccessProofs: {} }),
 
       addItem: (productId, size, qty, availableStock) => {
         if (qty <= 0) return 'Select at least 1 item.';
@@ -121,12 +129,23 @@ export const useCartStore = create<CartState>()(
       removeLine: (index) =>
         set((s) => ({ lines: s.lines.filter((_, i) => i !== index) })),
 
-      clearCart: () => set({ lines: [] }),
+      clearCart: () => set({ lines: [], pendingPayment: null }),
     }),
     {
       name: 'dg.cart.v1',
       // Persist only non-sensitive cart intent (no PII, no prices as truth)
       partialize: (state) => ({ lines: state.lines }),
+      // Never hydrate transient auth or payment fields from an older cart.
+      merge: (saved, current) => {
+        const lines = (saved as { lines?: CartLine[] } | null)?.lines;
+        return Array.isArray(lines) ? { ...current, lines } : current;
+      },
     }
   )
 );
+
+export function useOrderAccessProof(orderId: string): string {
+  return useCartStore((s) =>
+    Object.hasOwn(s.orderAccessProofs, orderId) ? s.orderAccessProofs[orderId] : ''
+  );
+}

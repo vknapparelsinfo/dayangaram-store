@@ -17,11 +17,16 @@ import { useCartStore } from '../cart/cartStore';
 import { checkoutSchema, type CheckoutFormValues } from './checkoutSchema';
 import { TurnstileWidget } from './TurnstileWidget';
 
+function remainingQuoteMs(expiresAt: string) {
+  const expires = Date.parse(expiresAt);
+  return Number.isFinite(expires) ? Math.max(0, expires - Date.now()) : 0;
+}
+
 export const CheckoutPage: React.FC = () => {
   const navigate = useNavigate();
   const lines = useCartStore((s) => s.lines);
   const admissionPass = useCartStore((s) => s.admissionPass);
-  const setOrderAccessProof = useCartStore((s) => s.setOrderAccessProof);
+  const beginPayment = useCartStore((s) => s.beginPayment);
   const setBagOpen = useCartStore((s) => s.setBagOpen);
 
   const { data: settings } = usePublicSettings();
@@ -39,6 +44,7 @@ export const CheckoutPage: React.FC = () => {
   const [quoteExpired, setQuoteExpired] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [challengeAttempt, setChallengeAttempt] = useState(0);
   const [turnstileToken, setTurnstileToken] = useState(
     ENV.apiMode === 'mock' ? 'mock-turnstile-token' : ''
   );
@@ -113,7 +119,7 @@ export const CheckoutPage: React.FC = () => {
   // Mark quote expired when its server TTL elapses
   useEffect(() => {
     if (!quote?.expiresAt) return;
-    const ms = new Date(quote.expiresAt).getTime() - Date.now();
+    const ms = remainingQuoteMs(quote.expiresAt);
     if (ms <= 0) {
       setQuoteExpired(true);
       return;
@@ -165,6 +171,10 @@ export const CheckoutPage: React.FC = () => {
 
   const onSubmit = async (values: CheckoutFormValues) => {
     if (submitting || !quote) return;
+    if (quoteExpired || remainingQuoteMs(quote.expiresAt) === 0) {
+      setQuoteExpired(true);
+      return;
+    }
     if (ENV.apiMode === 'live' && !turnstileToken) {
       setSubmitError('Please complete the security check before continuing to payment.');
       return;
@@ -179,11 +189,15 @@ export const CheckoutPage: React.FC = () => {
         turnstileToken,
         idempotencyKey,
       });
-      setOrderAccessProof(res.orderId, res.orderAccessProof);
-      navigate(`/payment/${encodeURIComponent(res.orderId)}`, {
-        state: { orderInit: res },
-      });
+      // Browser history can outlive the current tab's in-memory session.
+      beginPayment(res);
+      navigate(`/payment/${encodeURIComponent(res.orderId)}`);
     } catch (err) {
+      // A failed request may already have consumed this single-use token.
+      if (ENV.apiMode === 'live') {
+        setTurnstileToken('');
+        setChallengeAttempt((attempt) => attempt + 1);
+      }
       if (err instanceof ApiRequestError) {
         if (err.fieldErrors) {
           for (const [k, msg] of Object.entries(err.fieldErrors)) {
@@ -292,7 +306,7 @@ export const CheckoutPage: React.FC = () => {
               error={errors.pin?.message}
             />
 
-            <TurnstileWidget onToken={setTurnstileToken} />
+            <TurnstileWidget key={challengeAttempt} onToken={setTurnstileToken} />
 
             {submitError && (
               <div id="error" role="alert">

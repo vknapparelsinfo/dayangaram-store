@@ -101,10 +101,17 @@ export async function httpJson<T>(
   if (token) {
     mergedHeaders.set('Authorization', `Bearer ${token}`);
   }
+  const isCatalogRead =
+    (rest.method ?? 'GET').toUpperCase() === 'GET' &&
+    (path === '/public/settings' || path === '/public/stock') &&
+    !mergedHeaders.has('Authorization') && !mergedHeaders.has('X-Order-Proof');
   const response = await fetch(`${origin}${path}`, {
     ...rest,
     headers: mergedHeaders,
     credentials: 'include',
+    referrerPolicy: 'no-referrer',
+    // Do not cache private responses or forward credentials across redirects.
+    ...(!isCatalogRead && { cache: 'no-store' as const, redirect: 'error' as const }),
   });
   const contentType = response.headers.get('content-type') ?? '';
   const payload = contentType.includes('application/json') ? await response.json().catch(() => null) : null;

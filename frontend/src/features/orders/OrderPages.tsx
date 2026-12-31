@@ -4,7 +4,7 @@ import { api } from '../../api';
 import { ENV, formatIstDateTime, formatMoney } from '../../config';
 import { usePageMeta } from '../../hooks/usePageMeta';
 import type { OrderDetailResponse } from '../../types/domain';
-import { useCartStore } from '../cart/cartStore';
+import { useCartStore, useOrderAccessProof } from '../cart/cartStore';
 
 const STEPS: Array<{ key: OrderDetailResponse['fulfillmentState']; label: string }> = [
   { key: 'paid', label: 'Paid' },
@@ -13,7 +13,18 @@ const STEPS: Array<{ key: OrderDetailResponse['fulfillmentState']; label: string
   { key: 'delivered', label: 'Delivered' },
 ];
 
+function courierLink(raw?: string | null): string | null {
+  if (!raw) return null;
+  try {
+    const url = new URL(raw);
+    return url.protocol === 'https:' && !url.username && !url.password ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
 const OrderSummaryCard: React.FC<{ order: OrderDetailResponse }> = ({ order }) => {
+  const trackingUrl = courierLink(order.trackingUrl);
   const stepIndex = STEPS.findIndex((s) => s.key === order.fulfillmentState);
 
   return (
@@ -56,9 +67,9 @@ const OrderSummaryCard: React.FC<{ order: OrderDetailResponse }> = ({ order }) =
         <p>
           Courier: <strong>{order.courierName ?? 'Assigned'}</strong> · AWB{' '}
           <strong>{order.awbNumber}</strong> ·{' '}
-          <a href={order.trackingUrl} target="_blank" rel="noopener noreferrer" className="under">
+          {trackingUrl && <a href={trackingUrl} target="_blank" rel="noopener noreferrer" className="under">
             Track shipment ↗
-          </a>
+          </a>}
         </p>
       )}
 
@@ -116,7 +127,7 @@ export const ConfirmationPage: React.FC = () => {
     path: `/confirmation/${encodeURIComponent(orderId)}`,
     noIndex: true,
   });
-  const accessProof = useCartStore((s) => s.orderAccessProofs[orderId] ?? '');
+  const accessProof = useOrderAccessProof(orderId);
   const [order, setOrder] = useState<OrderDetailResponse | null>(null);
   const [status, setStatus] = useState<'loading' | 'confirmed' | 'pending' | 'unavailable'>('loading');
   const [message, setMessage] = useState<string>('');
@@ -130,6 +141,7 @@ export const ConfirmationPage: React.FC = () => {
       .getOrderDetail(orderId, accessProof)
       .then((res) => {
         if (!active) return;
+        if (res.orderId !== orderId) throw new Error('Order mismatch');
         setOrder(res);
         if (res.paymentState === 'paid') {
           setStatus('confirmed');
@@ -297,15 +309,24 @@ export const OrderDetailPage: React.FC = () => {
     path: `/orders/${encodeURIComponent(orderId)}`,
     noIndex: true,
   });
-  const accessProof = useCartStore((s) => s.orderAccessProofs[orderId] ?? '');
+  const accessProof = useOrderAccessProof(orderId);
   const [order, setOrder] = useState<OrderDetailResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    let active = true;
+    setOrder(null);
+    setError(null);
     api
       .getOrderDetail(orderId, accessProof)
-      .then(setOrder)
-      .catch(() => setError('Unable to load order. Verify using Order ID + mobile number.'));
+      .then((res) => {
+        if (res.orderId !== orderId) throw new Error('Order mismatch');
+        if (active) setOrder(res);
+      })
+      .catch(() => {
+        if (active) setError('Unable to load order. Verify using Order ID + mobile number.');
+      });
+    return () => { active = false; };
   }, [orderId, accessProof]);
 
   return (
@@ -319,7 +340,7 @@ export const OrderDetailPage: React.FC = () => {
               Track order
             </Link>
           </>
-        ) : order ? (
+        ) : order?.orderId === orderId ? (
           <OrderSummaryCard order={order} />
         ) : (
           <p>Loading order…</p>

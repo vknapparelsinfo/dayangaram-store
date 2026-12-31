@@ -5,8 +5,7 @@ import { StoreShell } from '../layouts/StoreShell';
 import { HomePage } from '../features/catalog/HomePage';
 import { ErrorBoundary } from './ErrorBoundary';
 import { registerUnauthorizedHandler } from '../api/client';
-import { useCartStore } from '../features/cart/cartStore';
-import { useStaffAuthStore } from '../features/auth/authStore';
+import { clearPrivateSession } from '../features/auth/clearSession';
 
 const DropPage = React.lazy(() =>
   import('../features/catalog/DropPage').then((m) => ({ default: m.DropPage }))
@@ -96,10 +95,7 @@ const LegacyHashRedirect: React.FC = () => {
 
   useEffect(() => {
     registerUnauthorizedHandler(() => {
-      queryClient.removeQueries({ queryKey: ['staff'] });
-      queryClient.removeQueries({ queryKey: ['orders'] });
-      useCartStore.getState().clearSensitiveState();
-      useStaffAuthStore.getState().clearSession();
+      clearPrivateSession(queryClient);
       if (
         window.location.pathname.startsWith('/staff/') &&
         window.location.pathname !== '/staff/login' &&
