@@ -1,5 +1,6 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import './styles/fonts.css';
 import './styles/storefront.css';
 import './styles/storefront-mobile.css';
 import './styles/app-extras.css';

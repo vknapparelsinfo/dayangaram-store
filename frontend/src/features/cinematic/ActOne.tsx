@@ -83,7 +83,13 @@ export const ActOne: React.FC<ActOneProps> = ({ active, onExplore, onShop, onOpe
         >
           <span className="card-stock">
             <span className="front">
-              <img src={ASSET_PATHS.first} alt="Dayangaram first look" />
+              <img
+                src={ASSET_PATHS.firstThumb}
+                srcSet={`${ASSET_PATHS.firstThumb} 240w, ${ASSET_PATHS.firstThumb3x} 360w, ${ASSET_PATHS.firstSmall} 640w`}
+                sizes="(max-width: 860px) 120px, 180px"
+                alt="Dayangaram first look"
+                decoding="async"
+              />
             </span>
             <span className="reverse">
               <img src={ASSET_PATHS.poster} alt="Title artwork" loading="lazy" />

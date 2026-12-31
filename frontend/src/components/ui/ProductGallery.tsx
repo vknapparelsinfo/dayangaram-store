@@ -1,4 +1,12 @@
 import React, { useRef, useState } from 'react';
+import { ASSET_PATHS } from '../../config';
+
+const THUMB_SRCSET: Record<string, { src: string; srcSet: string }> = {
+  [ASSET_PATHS.weave]: {
+    src: ASSET_PATHS.weaveThumb,
+    srcSet: `${ASSET_PATHS.weaveThumb} 256w, ${ASSET_PATHS.weave} 1280w`,
+  },
+};
 
 export const ProductGallery: React.FC<{
   slug: string;
@@ -58,6 +66,8 @@ export const ProductGallery: React.FC<{
           className="dg-img-reveal"
           src={activeSrc}
           alt={`${name} — ${activeLabel}`}
+          fetchPriority={thumbIdx === 0 ? 'high' : undefined}
+          decoding="async"
           style={{
             viewTransitionName: thumbIdx === 0 ? `dg-product-${slug}` : undefined,
             ...(zooming && !(isLimited && thumbIdx === 1) ? { transformOrigin: zoomOrigin } : {}),
@@ -71,6 +81,7 @@ export const ProductGallery: React.FC<{
       <div className="thumbs">
         {images.map((src, i) => {
           const label = getViewLabel(i);
+          const thumbMedia = THUMB_SRCSET[src];
           return (
             <button
               key={`${src}-${i}`}
@@ -81,7 +92,14 @@ export const ProductGallery: React.FC<{
               title={label}
               onClick={() => onSelectThumb(i)}
             >
-              <img src={src} alt="" />
+              <img
+                src={thumbMedia ? thumbMedia.src : src}
+                srcSet={thumbMedia?.srcSet}
+                sizes={thumbMedia ? '(max-width: 860px) 100px, 120px' : undefined}
+                loading="lazy"
+                decoding="async"
+                alt=""
+              />
             </button>
           );
         })}

@@ -218,7 +218,11 @@ export const PeekingFooter: React.FC = () => {
             onClick={handleVjClick}
           >
             <picture>
-              <source media="(max-width:860px)" srcSet={ASSET_PATHS.lead} />
+              <source
+                media="(max-width:860px)"
+                srcSet={`${ASSET_PATHS.leadThumb} 580w, ${ASSET_PATHS.lead} 1220w`}
+                sizes="(max-width:860px) 289px, 490px"
+              />
               <img
                 src={ASSET_PATHS.vjlight}
                 alt="VJ Siddhu peeking over the Dayangaram title"
@@ -237,7 +241,9 @@ export const PeekingFooter: React.FC = () => {
           >
             <span className="dg-peek-glint" aria-hidden="true" />
             <img
-              src={ASSET_PATHS.shaka}
+              src={ASSET_PATHS.shakaThumb}
+              srcSet={`${ASSET_PATHS.shakaThumb} 240w, ${ASSET_PATHS.shaka} 360w`}
+              sizes="(max-width:860px) 80px, 120px"
               alt="Adavadi shaka hand with red watch"
               loading="lazy"
               decoding="async"
