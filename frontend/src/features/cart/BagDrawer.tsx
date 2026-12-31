@@ -29,9 +29,12 @@ export const BagDrawer: React.FC = () => {
     if (bagOpen && !el.open) {
       lastFocusRef.current = document.activeElement as HTMLElement | null;
       el.showModal();
-    } else if (!bagOpen && el.open) {
-      el.close();
-      lastFocusRef.current?.focus();
+    } else if (!bagOpen) {
+      if (el.open) el.close();
+      // Restore focus on Escape/backdrop close too (browser closes <dialog> before effect runs).
+      const prev = lastFocusRef.current;
+      lastFocusRef.current = null;
+      if (prev && prev.isConnected) prev.focus();
     }
   }, [bagOpen]);
 

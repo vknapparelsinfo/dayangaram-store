@@ -25,7 +25,7 @@ export function OrderItem({
           ? 'red'
           : '';
   return (
-    <button className="order-item" onClick={onOpen}>
+    <button type="button" className="order-item" onClick={onOpen}>
       <img
         alt=""
         src={matchesLine(order, 'limited-edition', '') ? ASSET_PATHS.limited : ASSET_PATHS.fan}
@@ -140,7 +140,7 @@ export function OrderDesk({
       <div className="row">
         <h2>{film ? 'Paid orders' : 'Order desk'}</h2>
         {!film && (
-          <button className="link" disabled={!list.length} onClick={exportList}>
+          <button type="button" className="link" disabled={!list.length} onClick={exportList}>
             <Download size={15} /> Filtered CSV
           </button>
         )}
@@ -184,6 +184,7 @@ export function OrderDesk({
           ))}
         </select>
         <button
+          type="button"
           className="link"
           onClick={() => {
             setQuery('');
@@ -203,10 +204,10 @@ export function OrderDesk({
             : 'No matching orders found.'}
         </small>
         <div className="flex">
-          <button disabled={!current} onClick={() => setPage(current - 1)}>
+          <button type="button" disabled={!current} onClick={() => setPage(current - 1)}>
             Previous
           </button>
-          <button disabled={start + count >= list.length} onClick={() => setPage(current + 1)}>
+          <button type="button" disabled={start + count >= list.length} onClick={() => setPage(current + 1)}>
             Next
           </button>
         </div>

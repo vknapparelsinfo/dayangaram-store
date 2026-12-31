@@ -42,7 +42,7 @@ function Dialog({ title, children, close }: { title: string; children: ReactNode
       <div>
         <div className="row">
           <h2>{title}</h2>
-          <button aria-label="Close" onClick={close}>
+          <button type="button" aria-label="Close" onClick={close}>
             <X size={18} />
           </button>
         </div>
@@ -60,7 +60,7 @@ function Payout({ ov, expand }: { ov: StaffOverview; expand?: () => void }) {
       <div className="row">
         <h2>Team payout</h2>
         {expand && (
-          <button className="link" onClick={expand}>
+          <button type="button" className="link" onClick={expand}>
             Breakdown
           </button>
         )}
@@ -185,7 +185,7 @@ export function ReportDashboard({ ov: base, rows: source, film, children }: View
         ))}
       </div>
       {stages.map((name, i) => (
-        <button key={name} className="listing" onClick={() => browse({ filter: name })}>
+        <button type="button" key={name} className="listing" onClick={() => browse({ filter: name })}>
           <span>
             <i className="dot" style={{ background: colors[i] }} />
             {name}
@@ -204,12 +204,13 @@ export function ReportDashboard({ ov: base, rows: source, film, children }: View
     <section className="card alerts">
       <div className="row">
         <h2>Needs attention</h2>
-        <button className="link" onClick={() => go('Payments')}>
+        <button type="button" className="link" onClick={() => go('Payments')}>
           Payments
         </button>
       </div>
       {[stages[0], ...paymentFilters].map((key, i) => (
         <button
+          type="button"
           key={key}
           className={['', 'amber', 'red', 'blue', '', ''][i]}
           onClick={() => browse({ filter: key })}
@@ -238,7 +239,7 @@ export function ReportDashboard({ ov: base, rows: source, film, children }: View
               <option value={1}>Today</option>
             </select>
           )}
-          <button className="dark" onClick={exportSummary}>
+          <button type="button" className="dark" onClick={exportSummary}>
             <Download size={16} />
             Export CSV
           </button>
@@ -246,7 +247,7 @@ export function ReportDashboard({ ov: base, rows: source, film, children }: View
       </div>
       <div className="sections tabs">
         {(film ? sections.slice(0, 2) : sections).map((s) => (
-          <button key={s} aria-pressed={section === s} onClick={() => go(s)}>
+          <button type="button" key={s} aria-pressed={section === s} onClick={() => go(s)}>
             {s}
           </button>
         ))}
@@ -270,7 +271,7 @@ export function ReportDashboard({ ov: base, rows: source, film, children }: View
               <section className="card">
                 <div className="row">
                   <h2>Recent orders</h2>
-                  <button className="link" onClick={() => go('Orders')}>
+                  <button type="button" className="link" onClick={() => go('Orders')}>
                     View all
                   </button>
                 </div>
@@ -314,7 +315,7 @@ export function ReportDashboard({ ov: base, rows: source, film, children }: View
               {['Paid', ...paymentFilters].map((filter) => {
                 const items = filterOrders(rows, filter);
                 return (
-                  <button key={filter} className="listing entry" onClick={() => browse({ filter })}>
+                  <button type="button" key={filter} className="listing entry" onClick={() => browse({ filter })}>
                     <span>
                       {filter} · {num(items.length)}
                     </span>

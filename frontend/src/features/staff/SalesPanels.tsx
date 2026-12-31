@@ -53,7 +53,7 @@ export function Metrics({
   const sold = pct(base.limitedSold, base.limitedCap);
   return (
     <div className="grid kpis">
-      <button className="card metric spotlight" onClick={showMoney}>
+      <button type="button" className="card metric spotlight" onClick={showMoney}>
         <span className="flex">
           <Wallet size={18} />
           {film ? 'Royalty · full drop' : 'Gross sales'}
@@ -78,7 +78,7 @@ export function Metrics({
           </span>
         )}
       </button>
-      <button className="card metric" onClick={showProducts}>
+      <button type="button" className="card metric" onClick={showProducts}>
         <span className="flex">
           <Shirt size={18} />
           T-shirts sold
@@ -89,7 +89,7 @@ export function Metrics({
         </small>
         <Spark points={ov.dailyTrend.map((d) => d.pieces)} color="#17805a" />
       </button>
-      <button className="card metric" onClick={() => browse({ filter: 'Paid' })}>
+      <button type="button" className="card metric" onClick={() => browse({ filter: 'Paid' })}>
         <span className="flex">
           <ShoppingBag size={18} />
           Paid orders
@@ -101,6 +101,7 @@ export function Metrics({
         <Spark points={ov.dailyTrend.map((d) => d.orders)} color="#ed9322" />
       </button>
       <button
+        type="button"
         className="card metric"
         onClick={() => browse({ filter: 'Paid', product: 'limited-edition' })}
       >
@@ -157,7 +158,7 @@ export function Trend({ ov, openCities }: Report & { openCities: () => void }) {
         <h2>Sales trend</h2>
         <div className="tabs">
           {(['pieces', 'orders'] as const).map((k) => (
-            <button key={k} aria-pressed={metric === k} onClick={() => setMetric(k)}>
+            <button type="button" key={k} aria-pressed={metric === k} onClick={() => setMetric(k)}>
               {k === 'pieces' ? 'T-shirts' : 'Orders'}
             </button>
           ))}
@@ -225,7 +226,7 @@ export function Trend({ ov, openCities }: Report & { openCities: () => void }) {
         <p className="sub">No sales history yet.</p>
       )}
       {city && (
-        <button className="insight row" onClick={openCities}>
+        <button type="button" className="insight row" onClick={openCities}>
           <span>
             Top city · <b>{city.city}</b>
           </span>
@@ -264,6 +265,7 @@ export function Products({
           base = stock ? cap : ov.fanSold + ov.limitedSold;
         return (
           <button
+            type="button"
             key={t}
             className="product flex"
             onClick={() => browse({ filter: 'Paid', product: t })}
@@ -289,7 +291,7 @@ export function Products({
             <strong>Size demand</strong>
             <div className="tabs">
               {['All', 'Fan', 'Limited'].map((v) => (
-                <button key={v} aria-pressed={view === v} onClick={() => setView(v)}>
+                <button type="button" key={v} aria-pressed={view === v} onClick={() => setView(v)}>
                   {v}
                 </button>
               ))}
@@ -331,6 +333,7 @@ export function SizeMatrix({ ov, browse }: Report & Browse) {
               const n = t === 'fan-tee' ? s.fanQty : s.limitedQty;
               return (
                 <button
+                  type="button"
                   key={t}
                   aria-label={`${DEFAULT_PRODUCTS[t].name} ${s.size}, ${n} sold`}
                   onClick={() => browse({ filter: 'Paid', product: t, size: s.size })}
