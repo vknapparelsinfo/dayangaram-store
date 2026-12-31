@@ -1,5 +1,5 @@
 import React, { Suspense, useEffect } from 'react';
-import { BrowserRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { StoreShell } from '../layouts/StoreShell';
 import { HomePage } from '../features/catalog/HomePage';
@@ -156,6 +156,7 @@ export const App: React.FC = () => (
           <Routes>
             <Route element={<StoreShell />}>
               <Route path="/" element={<HomePage />} />
+              <Route path="/index.html" element={<Navigate to="/" replace />} />
               <Route path="/drop" element={<DropPage />} />
               <Route path="/products/:slug" element={<ProductDetailPage />} />
               <Route path="/film" element={<FilmPage />} />
