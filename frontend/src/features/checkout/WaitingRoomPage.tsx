@@ -2,10 +2,17 @@ import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../../api';
 import { ENV } from '../../config';
+import { usePageMeta } from '../../hooks/usePageMeta';
 import { useCartStore } from '../cart/cartStore';
 import { TurnstileWidget } from './TurnstileWidget';
 
 export const WaitingRoomPage: React.FC = () => {
+  usePageMeta({
+    title: 'Waiting Room — Dayangaram',
+    description: 'Queue waiting room for official Dayangaram pre-booking checkout.',
+    path: '/waiting-room',
+    noIndex: true,
+  });
   const navigate = useNavigate();
   const setAdmissionPass = useCartStore((s) => s.setAdmissionPass);
 

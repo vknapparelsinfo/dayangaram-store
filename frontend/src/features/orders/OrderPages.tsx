@@ -233,6 +233,13 @@ export const TrackOrderPage: React.FC = () => {
   const navigate = useNavigate();
   const setOrderAccessProof = useCartStore((s) => s.setOrderAccessProof);
 
+  usePageMeta({
+    title: 'Track Order — Dayangaram',
+    description: 'Check the status of your Dayangaram pre-booking order.',
+    path: '/track',
+    noIndex: true,
+  });
+
   const [orderId, setOrderId] = useState('');
   const [mobile, setMobile] = useState('');
   const [error, setError] = useState('');

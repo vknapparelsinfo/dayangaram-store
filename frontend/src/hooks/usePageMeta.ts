@@ -1,9 +1,18 @@
 import { useEffect } from 'react';
+import {
+  DEFAULT_OG_IMAGE,
+  DEFAULT_OG_IMAGE_ALT,
+  SITE_NAME,
+  cleanCanonicalPath,
+  normalizeSiteOrigin,
+  resolveAbsoluteUrl,
+} from '../config/seo';
 
 export interface PageMetaOptions {
   title: string;
   description: string;
   image?: string;
+  imageAlt?: string;
   path?: string;
   type?: 'website' | 'product';
   noIndex?: boolean;
@@ -11,9 +20,13 @@ export interface PageMetaOptions {
 }
 
 function upsertMeta(selector: string, attrs: Record<string, string>) {
-  let el = document.head.querySelector<HTMLMetaElement>(selector);
-  if (!el) {
-    el = document.createElement('meta');
+  const matches = Array.from(document.head.querySelectorAll<HTMLMetaElement>(selector));
+  const el = matches[0] ?? document.createElement('meta');
+  // Deduplicate any stale tags that might exist after navigation.
+  for (let i = 1; i < matches.length; i += 1) {
+    matches[i].remove();
+  }
+  if (!el.parentNode) {
     document.head.appendChild(el);
   }
   for (const [k, v] of Object.entries(attrs)) {
@@ -21,10 +34,46 @@ function upsertMeta(selector: string, attrs: Record<string, string>) {
   }
 }
 
+function upsertCanonical(href: string | null) {
+  const matches = Array.from(document.head.querySelectorAll<HTMLLinkElement>('link[rel="canonical"]'));
+  for (let i = 1; i < matches.length; i += 1) {
+    matches[i].remove();
+  }
+  if (!href) {
+    matches[0]?.remove();
+    return;
+  }
+  const link = matches[0] ?? document.createElement('link');
+  link.rel = 'canonical';
+  link.href = href;
+  if (!link.parentNode) {
+    document.head.appendChild(link);
+  }
+}
+
+function normalizeJsonLdImages(node: unknown, origin: string): unknown {
+  if (Array.isArray(node)) {
+    return node.map((item) => normalizeJsonLdImages(item, origin));
+  }
+  if (node && typeof node === 'object') {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(node as Record<string, unknown>)) {
+      if ((k === 'image' || k === 'logo') && typeof v === 'string' && !/^https?:\/\//i.test(v)) {
+        out[k] = resolveAbsoluteUrl(origin, v);
+      } else {
+        out[k] = normalizeJsonLdImages(v, origin);
+      }
+    }
+    return out;
+  }
+  return node;
+}
+
 export function usePageMeta({
   title,
   description,
-  image = '/assets/poster.webp',
+  image = DEFAULT_OG_IMAGE,
+  imageAlt = DEFAULT_OG_IMAGE_ALT,
   path,
   type = 'website',
   noIndex = false,
@@ -32,48 +81,61 @@ export function usePageMeta({
 }: PageMetaOptions) {
   useEffect(() => {
     document.title = title;
-    const configuredSiteOrigin = ((import.meta.env.VITE_SITE_ORIGIN as string | undefined) ?? '')
-      .trim()
-      .replace(/\/+$/, '');
-    const origin =
-      configuredSiteOrigin || (typeof window !== 'undefined' ? window.location.origin : '');
-    const absImage = image.startsWith('http') ? image : `${origin}${image}`;
-    const canonicalUrl = path
-      ? `${origin}${path}`
+    const configuredSiteOrigin = normalizeSiteOrigin(import.meta.env.VITE_SITE_ORIGIN);
+    const runtimeOrigin = typeof window !== 'undefined' ? window.location.origin : '';
+    const origin = configuredSiteOrigin || runtimeOrigin;
+    const absImage = resolveAbsoluteUrl(origin, image);
+    const normalizedPath = path
+      ? cleanCanonicalPath(path)
       : typeof window !== 'undefined'
-      ? window.location.href
-      : '';
+      ? cleanCanonicalPath(window.location.pathname)
+      : '/';
+    const canonicalUrl = origin && !noIndex ? `${origin}${normalizedPath}` : '';
 
     upsertMeta('meta[name="description"]', { name: 'description', content: description });
     upsertMeta('meta[name="robots"]', {
       name: 'robots',
       content: noIndex ? 'noindex, nofollow' : 'index, follow',
     });
+    upsertMeta('meta[property="og:site_name"]', {
+      property: 'og:site_name',
+      content: SITE_NAME,
+    });
     upsertMeta('meta[property="og:type"]', { property: 'og:type', content: type });
     upsertMeta('meta[property="og:title"]', { property: 'og:title', content: title });
-    upsertMeta('meta[property="og:description"]', { property: 'og:description', content: description });
+    upsertMeta('meta[property="og:description"]', {
+      property: 'og:description',
+      content: description,
+    });
     upsertMeta('meta[property="og:image"]', { property: 'og:image', content: absImage });
+    upsertMeta('meta[property="og:image:alt"]', {
+      property: 'og:image:alt',
+      content: imageAlt,
+    });
     if (canonicalUrl) {
       upsertMeta('meta[property="og:url"]', { property: 'og:url', content: canonicalUrl });
-      let link = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
-      if (!link) {
-        link = document.createElement('link');
-        link.rel = 'canonical';
-        document.head.appendChild(link);
-      }
-      link.href = canonicalUrl;
+      upsertCanonical(canonicalUrl);
+    } else {
+      document.head.querySelector('meta[property="og:url"]')?.remove();
+      upsertCanonical(null);
     }
 
-    upsertMeta('meta[name="twitter:card"]', { name: 'twitter:card', content: 'summary_large_image' });
+    upsertMeta('meta[name="twitter:card"]', {
+      name: 'twitter:card',
+      content: 'summary_large_image',
+    });
     upsertMeta('meta[name="twitter:title"]', { name: 'twitter:title', content: title });
-    upsertMeta('meta[name="twitter:description"]', { name: 'twitter:description', content: description });
+    upsertMeta('meta[name="twitter:description"]', {
+      name: 'twitter:description',
+      content: description,
+    });
     upsertMeta('meta[name="twitter:image"]', { name: 'twitter:image', content: absImage });
+    upsertMeta('meta[name="twitter:image:alt"]', {
+      name: 'twitter:image:alt',
+      content: imageAlt,
+    });
 
-    const normalizedJsonLd =
-      jsonLd && typeof jsonLd.image === 'string' && !jsonLd.image.startsWith('http')
-        ? { ...jsonLd, image: `${origin}${jsonLd.image}` }
-        : jsonLd;
-
+    const normalizedJsonLd = jsonLd ? normalizeJsonLdImages(jsonLd, origin) : null;
     const ldId = 'dg-jsonld';
     let scriptEl = document.getElementById(ldId) as HTMLScriptElement | null;
     if (normalizedJsonLd) {
@@ -92,5 +154,5 @@ export function usePageMeta({
       const existing = document.getElementById(ldId);
       if (existing && jsonLd) existing.remove();
     };
-  }, [title, description, image, path, type, noIndex, jsonLd]);
+  }, [title, description, image, imageAlt, path, type, noIndex, jsonLd]);
 }

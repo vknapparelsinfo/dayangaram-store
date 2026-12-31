@@ -125,6 +125,12 @@ export const StaffLoginPage: React.FC = () => {
 };
 
 export const StaffMfaPage: React.FC = () => {
+  usePageMeta({
+    title: 'Staff MFA Verification — Dayangaram',
+    description: 'Internal second-factor verification for Dayangaram staff.',
+    path: '/staff/mfa',
+    noIndex: true,
+  });
   const navigate = useNavigate();
   const profile = useStaffAuthStore((s) => s.profile);
   const setProfile = useStaffAuthStore((s) => s.setProfile);

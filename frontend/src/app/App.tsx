@@ -170,7 +170,7 @@ export const App: React.FC = () => (
               <Route path="/verify" element={<VerifyPage />} />
               <Route path="/verify/:code" element={<VerifyPage />} />
               <Route path="/policies/:slug" element={<PolicyPage />} />
-              <Route path="/contact" element={<PolicyPage />} />
+              <Route path="/contact" element={<PolicyPage defaultSlug="contact" />} />
               <Route path="*" element={<NotFoundPage />} />
             </Route>
 

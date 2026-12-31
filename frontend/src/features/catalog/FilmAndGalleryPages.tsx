@@ -1,12 +1,42 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ASSET_PATHS, FILMS, GALLERY_FRAMES } from '../../config';
+import {
+  PUBLIC_SEO_ROUTES,
+  buildBreadcrumbJsonLd,
+  buildFilmVideosJsonLd,
+  buildGraphJsonLd,
+  normalizeSiteOrigin,
+} from '../../config/seo';
 import { StarIcon } from '../../components/TitleArt';
+import { usePageMeta } from '../../hooks/usePageMeta';
 import { useCartStore } from '../cart/cartStore';
 import { CollectionSection } from './CollectionSection';
 
 export const FilmPage: React.FC = () => {
   const openModal = useCartStore((s) => s.openModal);
+  const seoOrigin = normalizeSiteOrigin(import.meta.env.VITE_SITE_ORIGIN);
+  const filmJsonLd = useMemo(
+    () =>
+      buildGraphJsonLd([
+        buildBreadcrumbJsonLd(seoOrigin, [
+          { name: 'Home', path: '/' },
+          { name: 'The Film', path: '/film' },
+        ]),
+        ...buildFilmVideosJsonLd(),
+      ]),
+    [seoOrigin]
+  );
+
+  usePageMeta({
+    title: PUBLIC_SEO_ROUTES.film.title,
+    description: PUBLIC_SEO_ROUTES.film.description,
+    image: PUBLIC_SEO_ROUTES.film.image,
+    imageAlt: PUBLIC_SEO_ROUTES.film.imageAlt,
+    path: PUBLIC_SEO_ROUTES.film.path,
+    type: PUBLIC_SEO_ROUTES.film.type,
+    jsonLd: filmJsonLd,
+  });
 
   const credits = [
     ['Written & directed by', 'VJ Siddhu'],
@@ -87,6 +117,27 @@ export const GalleryPage: React.FC = () => {
   const openModal = useCartStore((s) => s.openModal);
   const frame = GALLERY_FRAMES[photo];
   const src = ASSET_PATHS[frame.key];
+  const seoOrigin = normalizeSiteOrigin(import.meta.env.VITE_SITE_ORIGIN);
+  const galleryJsonLd = useMemo(
+    () =>
+      buildGraphJsonLd([
+        buildBreadcrumbJsonLd(seoOrigin, [
+          { name: 'Home', path: '/' },
+          { name: 'Gallery', path: '/gallery' },
+        ]),
+      ]),
+    [seoOrigin]
+  );
+
+  usePageMeta({
+    title: PUBLIC_SEO_ROUTES.gallery.title,
+    description: PUBLIC_SEO_ROUTES.gallery.description,
+    image: PUBLIC_SEO_ROUTES.gallery.image,
+    imageAlt: PUBLIC_SEO_ROUTES.gallery.imageAlt,
+    path: PUBLIC_SEO_ROUTES.gallery.path,
+    type: PUBLIC_SEO_ROUTES.gallery.type,
+    jsonLd: galleryJsonLd,
+  });
 
   const move = (delta: number) => {
     setPhoto((p) => (p + delta + GALLERY_FRAMES.length) % GALLERY_FRAMES.length);

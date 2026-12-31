@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { ShoppingBag } from 'lucide-react';
 import { Button, ButtonLink } from '../../components/ui/Button';
 import { EmptyDropCatalog } from '../../components/ui/EmptyDropCatalog';
@@ -7,6 +7,14 @@ import { ProductGallery } from '../../components/ui/ProductGallery';
 import { AlertBanner, Skeleton } from '../../components/ui/StatusBanner';
 import { DEFAULT_PRODUCTS, SIZES, formatMoney } from '../../config';
 import { ROUTES, SIZE_GUIDE_ROWS } from '../../config/navigation';
+import {
+  DEFAULT_OG_IMAGE,
+  DEFAULT_OG_IMAGE_ALT,
+  buildBreadcrumbJsonLd,
+  buildGraphJsonLd,
+  buildProductJsonLd,
+  normalizeSiteOrigin,
+} from '../../config/seo';
 import { usePageMeta } from '../../hooks/usePageMeta';
 import { usePublicSettings, usePublicStock } from '../../hooks/useStoreQueries';
 import type { ProductSlug, SizeCode } from '../../types/domain';
@@ -64,41 +72,29 @@ export const ProductDetailPage: React.FC = () => {
 
   const brandName = settings?.brandName ?? 'Dayangaram';
   const gstPercent = settings?.gstPercent ?? 5;
-  const productImage = item.images[0] ?? '/assets/poster.webp';
-  const productAvailability = prodStock?.soldOut
-    ? 'https://schema.org/OutOfStock'
-    : 'https://schema.org/PreOrder';
+  const productImage = item.images[0] ?? DEFAULT_OG_IMAGE;
+  const seoOrigin = normalizeSiteOrigin(import.meta.env.VITE_SITE_ORIGIN);
 
   const productJsonLd = useMemo(
     () =>
       resolvedSlug
-        ? {
-            '@context': 'https://schema.org',
-            '@type': 'Product',
-            name: `${brandName} ${item.name}`,
-            description: item.description,
-            image: productImage,
-            brand: {
-              '@type': 'Brand',
-              name: brandName,
-            },
-            offers: {
-              '@type': 'Offer',
-              priceCurrency: 'INR',
-              price: (item.pricePaise / 100).toFixed(2),
-              availability: productAvailability,
-            },
-          }
+        ? buildGraphJsonLd([
+            buildProductJsonLd({
+              origin: seoOrigin,
+              brandName,
+              slug: resolvedSlug,
+              product: item,
+              phase,
+              soldOut: prodStock?.soldOut,
+            }),
+            buildBreadcrumbJsonLd(seoOrigin, [
+              { name: 'Home', path: '/' },
+              { name: 'The Drop', path: '/drop' },
+              { name: item.name, path: ROUTES.product(resolvedSlug) },
+            ]),
+          ])
         : undefined,
-    [
-      brandName,
-      item.description,
-      item.name,
-      item.pricePaise,
-      productAvailability,
-      productImage,
-      resolvedSlug,
-    ]
+    [brandName, item, phase, prodStock?.soldOut, resolvedSlug, seoOrigin]
   );
 
   usePageMeta({
@@ -106,11 +102,17 @@ export const ProductDetailPage: React.FC = () => {
     description: resolvedSlug
       ? item.description
       : 'We could not find that product. Browse the official Dayangaram Fan Tee and Limited Edition tee.',
-    image: resolvedSlug ? productImage : '/assets/poster.webp',
+    image: resolvedSlug ? productImage : DEFAULT_OG_IMAGE,
+    imageAlt: resolvedSlug ? `${brandName} ${item.name} — front view` : DEFAULT_OG_IMAGE_ALT,
     path: resolvedSlug ? ROUTES.product(resolvedSlug) : `/products/${encodeURIComponent(slug)}`,
     type: resolvedSlug ? 'product' : 'website',
+    noIndex: !resolvedSlug,
     jsonLd: productJsonLd,
   });
+
+  if (resolvedSlug && slug !== resolvedSlug) {
+    return <Navigate to={ROUTES.product(resolvedSlug)} replace />;
+  }
 
   if (!resolvedSlug) {
     return (

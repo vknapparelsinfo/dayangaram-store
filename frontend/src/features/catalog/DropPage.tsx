@@ -1,5 +1,12 @@
-import React, { useRef } from 'react';
+import React, { useMemo, useRef } from 'react';
 import { FAQ_ITEMS } from '../../config';
+import {
+  PUBLIC_SEO_ROUTES,
+  buildBreadcrumbJsonLd,
+  buildCollectionPageJsonLd,
+  buildGraphJsonLd,
+  normalizeSiteOrigin,
+} from '../../config/seo';
 import { usePageMeta } from '../../hooks/usePageMeta';
 import { usePublicSettings, useReducedMotion } from '../../hooks/useStoreQueries';
 import { useSectionTransitions } from '../cinematic/useSectionTransitions';
@@ -12,13 +19,27 @@ export const DropPage: React.FC = () => {
   useSectionTransitions(pageRef, reducedMotion);
 
   const brandName = settings?.brandName ?? 'Dayangaram';
+  const seoOrigin = normalizeSiteOrigin(import.meta.env.VITE_SITE_ORIGIN);
+  const dropJsonLd = useMemo(
+    () =>
+      buildGraphJsonLd([
+        buildCollectionPageJsonLd(seoOrigin, PUBLIC_SEO_ROUTES.drop.description),
+        buildBreadcrumbJsonLd(seoOrigin, [
+          { name: 'Home', path: '/' },
+          { name: 'The Drop', path: '/drop' },
+        ]),
+      ]),
+    [seoOrigin]
+  );
+
   usePageMeta({
     title: `The Drop — ${brandName}`,
-    description:
-      'Shop the official Dayangaram Fan Tee and numbered Limited Edition tee. Pre-booking open with free delivery across India.',
-    image: '/assets/pair.webp',
-    path: '/drop',
-    type: 'website',
+    description: PUBLIC_SEO_ROUTES.drop.description,
+    image: PUBLIC_SEO_ROUTES.drop.image,
+    imageAlt: PUBLIC_SEO_ROUTES.drop.imageAlt,
+    path: PUBLIC_SEO_ROUTES.drop.path,
+    type: PUBLIC_SEO_ROUTES.drop.type,
+    jsonLd: dropJsonLd,
   });
 
   return (

@@ -2,10 +2,17 @@ import React, { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { api } from '../../api';
 import { StarIcon } from '../../components/TitleArt';
+import { usePageMeta } from '../../hooks/usePageMeta';
 import type { CertificateVerifyResponse } from '../../types/domain';
 
 export const VerifyPage: React.FC = () => {
   const { code } = useParams();
+  usePageMeta({
+    title: 'Verify a Tee — Dayangaram',
+    description: 'Verify the authenticity of a numbered Dayangaram Limited Edition tee.',
+    path: code ? `/verify/${encodeURIComponent(code)}` : '/verify',
+    noIndex: true,
+  });
   const [inputCode, setInputCode] = useState(code ?? '');
   const [result, setResult] = useState<CertificateVerifyResponse | null>(null);
   const [loading, setLoading] = useState(false);

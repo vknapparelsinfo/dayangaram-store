@@ -1,20 +1,52 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ButtonLink } from '../../components/ui/Button';
 import { FAQ_ITEMS } from '../../config';
 import { POLICY_NAV, ROUTES } from '../../config/navigation';
+import {
+  PUBLIC_SEO_ROUTES,
+  buildBreadcrumbJsonLd,
+  buildGraphJsonLd,
+  normalizeSiteOrigin,
+} from '../../config/seo';
+import { usePageMeta } from '../../hooks/usePageMeta';
 import { usePublicSettings } from '../../hooks/useStoreQueries';
 
-export const PolicyPage: React.FC = () => {
-  const { slug = 'terms' } = useParams();
+export const PolicyPage: React.FC<{ defaultSlug?: 'terms' | 'shipping' | 'refund' | 'privacy' | 'contact' }> = ({
+  defaultSlug = 'terms',
+}) => {
+  const { slug } = useParams();
   const { data: settings } = usePublicSettings();
 
   const policies = settings?.policies;
+  const rawSlug = slug ?? defaultSlug;
   const activeKey =
-    slug === 'refund' || slug === 'shipping' || slug === 'privacy' || slug === 'contact'
-      ? slug
+    rawSlug === 'refund' || rawSlug === 'shipping' || rawSlug === 'privacy' || rawSlug === 'contact'
+      ? rawSlug
       : 'terms';
   const active = policies?.[activeKey];
+  const seoMeta = PUBLIC_SEO_ROUTES[activeKey];
+  const seoOrigin = normalizeSiteOrigin(import.meta.env.VITE_SITE_ORIGIN);
+  const policyJsonLd = useMemo(
+    () =>
+      buildGraphJsonLd([
+        buildBreadcrumbJsonLd(seoOrigin, [
+          { name: 'Home', path: '/' },
+          { name: seoMeta.title.replace(/\s*—\s*Dayangaram$/, ''), path: seoMeta.path },
+        ]),
+      ]),
+    [seoMeta.path, seoMeta.title, seoOrigin]
+  );
+
+  usePageMeta({
+    title: seoMeta.title,
+    description: seoMeta.description,
+    image: seoMeta.image,
+    imageAlt: seoMeta.imageAlt,
+    path: seoMeta.path,
+    type: seoMeta.type,
+    jsonLd: policyJsonLd,
+  });
 
   return (
     <section className="page paper">
@@ -44,22 +76,31 @@ export const PolicyPage: React.FC = () => {
   );
 };
 
-export const NotFoundPage: React.FC = () => (
-  <section className="page paper">
-    <div className="content">
-      <h1>Page not found</h1>
-      <p>The page you are looking for does not exist or has moved.</p>
-      <div className="buyActions" style={{ marginTop: '1rem' }}>
-        <ButtonLink variant="dark" to={ROUTES.home}>
-          Home
-        </ButtonLink>
-        <ButtonLink variant="outline" to={ROUTES.track}>
-          Track order
-        </ButtonLink>
-        <ButtonLink variant="outline" to={ROUTES.verify()}>
-          Verify a tee
-        </ButtonLink>
+export const NotFoundPage: React.FC = () => {
+  usePageMeta({
+    title: 'Page not found — Dayangaram',
+    description: 'The requested Dayangaram page could not be found.',
+    path: '/404',
+    noIndex: true,
+  });
+
+  return (
+    <section className="page paper">
+      <div className="content">
+        <h1>Page not found</h1>
+        <p>The page you are looking for does not exist or has moved.</p>
+        <div className="buyActions" style={{ marginTop: '1rem' }}>
+          <ButtonLink variant="dark" to={ROUTES.home}>
+            Home
+          </ButtonLink>
+          <ButtonLink variant="outline" to={ROUTES.track}>
+            Track order
+          </ButtonLink>
+          <ButtonLink variant="outline" to={ROUTES.verify()}>
+            Verify a tee
+          </ButtonLink>
+        </div>
       </div>
-    </div>
-  </section>
-);
+    </section>
+  );
+};

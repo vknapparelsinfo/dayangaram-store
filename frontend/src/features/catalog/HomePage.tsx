@@ -1,5 +1,12 @@
-import React, { useRef } from 'react';
+import React, { useMemo, useRef } from 'react';
 import { ASSET_PATHS, DEFAULT_PRODUCTS, FAQ_ITEMS, PARTNERS, formatMoney } from '../../config';
+import {
+  PUBLIC_SEO_ROUTES,
+  buildGraphJsonLd,
+  buildOrganizationJsonLd,
+  buildWebSiteJsonLd,
+  normalizeSiteOrigin,
+} from '../../config/seo';
 import { usePageMeta } from '../../hooks/usePageMeta';
 import { usePublicSettings, useReducedMotion } from '../../hooks/useStoreQueries';
 import { StoryStage } from '../cinematic/StoryStage';
@@ -16,14 +23,24 @@ export const HomePage: React.FC = () => {
 
   const products = settings?.products ?? DEFAULT_PRODUCTS;
   const brandName = settings?.brandName ?? 'Dayangaram';
+  const seoOrigin = normalizeSiteOrigin(import.meta.env.VITE_SITE_ORIGIN);
+  const homeJsonLd = useMemo(
+    () =>
+      buildGraphJsonLd([
+        buildOrganizationJsonLd(seoOrigin),
+        buildWebSiteJsonLd(seoOrigin),
+      ]),
+    [seoOrigin]
+  );
 
   usePageMeta({
     title: `${brandName} — Official Film Merchandise · VJ Siddhu`,
-    description:
-      'Official Dayangaram film merchandise featuring VJ Siddhu. Pre-book the Fan Tee and numbered Limited Edition tee with GST included and free India delivery.',
-    image: '/assets/poster.webp',
-    path: '/',
-    type: 'website',
+    description: PUBLIC_SEO_ROUTES.home.description,
+    image: PUBLIC_SEO_ROUTES.home.image,
+    imageAlt: PUBLIC_SEO_ROUTES.home.imageAlt,
+    path: PUBLIC_SEO_ROUTES.home.path,
+    type: PUBLIC_SEO_ROUTES.home.type,
+    jsonLd: homeJsonLd,
   });
 
   const marqueeTags = [
