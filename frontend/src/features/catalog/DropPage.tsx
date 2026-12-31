@@ -44,7 +44,7 @@ export const DropPage: React.FC = () => {
 
   return (
     <div ref={pageRef} className="dg-drop-flow">
-      <CollectionSection headingLevel="h1" />
+      <CollectionSection headingLevel="h1" eagerImages />
       <section className="pad faq">
         <h2>Pre-booking</h2>
         <div>

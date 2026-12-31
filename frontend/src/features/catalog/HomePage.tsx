@@ -1,4 +1,5 @@
-import React, { useMemo, useRef } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
+import { useLocation } from 'react-router-dom';
 import { ASSET_PATHS, DEFAULT_PRODUCTS, FAQ_ITEMS, PARTNERS, formatMoney } from '../../config';
 import {
   PUBLIC_SEO_ROUTES,
@@ -16,10 +17,22 @@ import { CollectionSection } from './CollectionSection';
 export { CollectionSection } from './CollectionSection';
 
 export const HomePage: React.FC = () => {
+  const location = useLocation();
   const { data: settings } = usePublicSettings();
   const reducedMotion = useReducedMotion();
   const pageRef = useRef<HTMLDivElement>(null);
   useSectionTransitions(pageRef, reducedMotion);
+
+  // Ensure cross-route /#shop navigation lands on #shop after lazy HomePage mounts.
+  useEffect(() => {
+    if (location.hash !== '#shop') return;
+    const target = document.getElementById('shop');
+    if (!target) return;
+    const timer = window.setTimeout(() => {
+      target.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
+    }, 60);
+    return () => window.clearTimeout(timer);
+  }, [location.hash, reducedMotion]);
 
   const products = settings?.products ?? DEFAULT_PRODUCTS;
   const brandName = settings?.brandName ?? 'Dayangaram';

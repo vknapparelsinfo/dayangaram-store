@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -191,16 +191,50 @@ function stripManagedHeadTags(html) {
     .replace(/<title>[\s\S]*?<\/title>\s*/gi, '')
     .replace(/<meta\s+(?:name="(?:description|robots|twitter:[^"]+)"|property="og:[^"]+")[^>]*>\s*/gi, '')
     .replace(/<link\s+rel="canonical"[^>]*>\s*/gi, '')
+    .replace(/<link\s+rel="(?:preload|modulepreload)"\s+data-dg-route="true"[^>]*>\s*/gi, '')
     .replace(/<script\s+id="dg-jsonld"[^>]*>[\s\S]*?<\/script>\s*/gi, '');
 }
 
-function buildHeadTags(route, origin, noIndex = false) {
+function findHomeChunkAssets(distDir) {
+  const assetsDir = path.join(distDir, 'assets');
+  if (!existsSync(assetsDir)) return [];
+  return readdirSync(assetsDir)
+    .filter((f) => /^(?:HomePage|motion|useSectionTransitions|CollectionSection|usePageMeta)-.*\.js$/i.test(f))
+    .map((f) => `/assets/${f}`);
+}
+
+function buildRoutePreloads(routePath, homeChunks) {
+  const tags = [];
+  if (routePath === '/') {
+    tags.push(
+      '<link rel="preload" data-dg-route="true" href="/assets/lead.webp" as="image" media="(max-width: 860px)" fetchpriority="high" />',
+      '<link rel="preload" data-dg-route="true" href="/assets/vjlight.webp" as="image" media="(min-width: 861px)" fetchpriority="high" />',
+      '<link rel="preload" data-dg-route="true" href="/assets/shaka.webp" as="image" fetchpriority="high" />',
+      '<link rel="preload" data-dg-route="true" href="/assets/head.webp" as="image" fetchpriority="high" />'
+    );
+    for (const chunk of homeChunks) {
+      tags.push(`<link rel="modulepreload" data-dg-route="true" href="${escapeAttr(chunk)}" />`);
+    }
+  } else if (routePath === '/drop' || routePath === '/products/fan-tee') {
+    tags.push(
+      '<link rel="preload" data-dg-route="true" href="/assets/fan.webp" as="image" fetchpriority="high" />'
+    );
+  } else if (routePath === '/products/limited-edition') {
+    tags.push(
+      '<link rel="preload" data-dg-route="true" href="/assets/limited.webp" as="image" fetchpriority="high" />'
+    );
+  }
+  return tags;
+}
+
+function buildHeadTags(route, origin, noIndex = false, homeChunks = []) {
   const imageUrl = origin ? `${origin}${route.image}` : route.image;
   const canonicalUrl = origin ? `${origin}${route.path}` : '';
   const tags = [
     `<title>${escapeText(route.title)}</title>`,
     `<meta name="description" content="${escapeAttr(route.description)}" />`,
     `<meta name="robots" content="${noIndex ? 'noindex, nofollow' : 'index, follow'}" />`,
+    ...(!noIndex ? buildRoutePreloads(route.path, homeChunks) : []),
     `<meta property="og:site_name" content="${SITE_NAME}" />`,
     `<meta property="og:type" content="${escapeAttr(route.type)}" />`,
     `<meta property="og:title" content="${escapeAttr(route.title)}" />`,
@@ -269,9 +303,9 @@ function buildHeadTags(route, origin, noIndex = false) {
   return tags.map((line) => `    ${line}`).join('\n');
 }
 
-function injectHead(baseHtml, route, origin, noIndex = false) {
+function injectHead(baseHtml, route, origin, noIndex = false, homeChunks = []) {
   const cleaned = stripManagedHeadTags(baseHtml);
-  const block = buildHeadTags(route, origin, noIndex);
+  const block = buildHeadTags(route, origin, noIndex, homeChunks);
   return cleaned.replace(/<\/head>/i, `${block}\n  </head>`);
 }
 
@@ -294,9 +328,10 @@ export function generateSeoArtifacts({ distDir, siteOriginRaw }) {
   }
   const baseHtml = readFileSync(indexPath, 'utf8');
   const origin = normalizeSiteOrigin(siteOriginRaw);
+  const homeChunks = findHomeChunkAssets(distDir);
 
   for (const route of STATIC_PUBLIC_ROUTES) {
-    const html = injectHead(baseHtml, route, origin, false);
+    const html = injectHead(baseHtml, route, origin, false, homeChunks);
     const outPath =
       route.path === '/'
         ? indexPath

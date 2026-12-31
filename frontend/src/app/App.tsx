@@ -2,10 +2,13 @@ import React, { Suspense, useEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { StoreShell } from '../layouts/StoreShell';
-import { HomePage } from '../features/catalog/HomePage';
 import { ErrorBoundary } from './ErrorBoundary';
 import { registerUnauthorizedHandler } from '../api/client';
 import { clearPrivateSession } from '../features/auth/clearSession';
+
+const HomePage = React.lazy(() =>
+  import('../features/catalog/HomePage').then((m) => ({ default: m.HomePage }))
+);
 
 const DropPage = React.lazy(() =>
   import('../features/catalog/DropPage').then((m) => ({ default: m.DropPage }))

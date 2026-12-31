@@ -53,8 +53,12 @@ const PixelStockMeter: React.FC<{ available?: number; cap: number; soldOut?: boo
   );
 };
 
-export const CollectionSection: React.FC<{ headingLevel?: 'h1' | 'h2' }> = ({
+export const CollectionSection: React.FC<{
+  headingLevel?: 'h1' | 'h2';
+  eagerImages?: boolean;
+}> = ({
   headingLevel = 'h2',
+  eagerImages = false,
 }) => {
   const Heading = headingLevel;
   const CardHeading = headingLevel === 'h1' ? 'h2' : 'h3';
@@ -126,7 +130,9 @@ export const CollectionSection: React.FC<{ headingLevel?: 'h1' | 'h2' }> = ({
                 <img
                   src={fan.images[0]}
                   alt={`${fan.name} — front view`}
-                  loading="lazy"
+                  loading={eagerImages ? 'eager' : 'lazy'}
+                  fetchPriority={eagerImages ? 'high' : undefined}
+                  decoding="async"
                   style={{ viewTransitionName: 'dg-product-fan-tee' }}
                 />
                 <span className="dg-print-curtain" aria-hidden="true" />
@@ -197,7 +203,8 @@ export const CollectionSection: React.FC<{ headingLevel?: 'h1' | 'h2' }> = ({
                 <img
                   src={limited.images[0]}
                   alt={`${limited.name} — front view`}
-                  loading="lazy"
+                  loading={eagerImages ? 'eager' : 'lazy'}
+                  decoding="async"
                   style={{ viewTransitionName: 'dg-product-limited-edition' }}
                 />
                 <span className="dg-print-curtain" aria-hidden="true" />
