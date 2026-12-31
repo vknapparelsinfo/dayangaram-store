@@ -7,7 +7,7 @@ const DEFAULT_IMAGE = '/assets/poster.webp';
 const DEFAULT_IMAGE_ALT = 'Dayangaram official film merchandise artwork featuring VJ Siddhu';
 
 const DISALLOWED_HOST_PATTERN =
-  /^(?:localhost|127\.0\.0\.1|\[::1\]|0\.0\.0\.0)$|\.invalid$|\.example$|\.local$|^example\.(?:com|org|net|test)$/i;
+  /^(?:localhost|127\.0\.0\.1|\[::1\]|0\.0\.0\.0)$|\.(?:invalid|example|local|test)$|(?:^|\.)example\.(?:com|org|net)$/i;
 
 export function normalizeSiteOrigin(raw) {
   const trimmed = String(raw ?? '').trim().replace(/\/+$/, '');

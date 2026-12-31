@@ -1,5 +1,15 @@
 {
   "rewrites": [
+    { "source": "/drop", "destination": "/drop/index.html" },
+    { "source": "/products/fan-tee", "destination": "/products/fan-tee/index.html" },
+    { "source": "/products/limited-edition", "destination": "/products/limited-edition/index.html" },
+    { "source": "/film", "destination": "/film/index.html" },
+    { "source": "/gallery", "destination": "/gallery/index.html" },
+    { "source": "/policies/terms", "destination": "/policies/terms/index.html" },
+    { "source": "/policies/shipping", "destination": "/policies/shipping/index.html" },
+    { "source": "/policies/refund", "destination": "/policies/refund/index.html" },
+    { "source": "/policies/privacy", "destination": "/policies/privacy/index.html" },
+    { "source": "/contact", "destination": "/contact/index.html" },
     {
       "source": "/((?!assets/|api/).*)",
       "destination": "/index.html"
