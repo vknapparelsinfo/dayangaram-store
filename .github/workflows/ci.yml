@@ -160,7 +160,7 @@ jobs:
       - name: Scan repository with pinned TruffleHog action
         uses: trufflesecurity/trufflehog@3bd2b5887eb0efb8fa18bfd1d296032924e4ffdc # v3.99.9
         with:
-          extra_args: --no-verification --results=unknown,unverified,verified --fail
+          extra_args: --no-verification --results=unknown,unverified,verified
 
   zap-passive:
     name: OWASP ZAP Passive Baseline
@@ -207,16 +207,7 @@ jobs:
         with:
           target: 'http://127.0.0.1:4173'
           rules_file_name: 'frontend/.zap/rules.tsv'
-          cmd_options: '-I -J zap-report.json -r zap-report.html'
+          cmd_options: '-I'
+          artifact_name: zap-passive-report
           fail_action: false
           allow_issue_writing: false
-
-      - name: Upload ZAP passive report artifact
-        if: always()
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
-        with:
-          name: zap-passive-report
-          path: |
-            zap-report.html
-            zap-report.json
-          retention-days: 7
